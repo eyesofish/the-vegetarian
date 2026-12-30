@@ -1,5 +1,11 @@
 # 素食者 · 凌晨四点
 
+[![凌晨四点](cover.svg)](https://eyesofish.github.io/the-vegetarian/)
+
+你只是做了一个梦，不想再吃肉了。可是全家人都坐在桌边，等着你张嘴。
+
+**[开始玩 →](https://eyesofish.github.io/the-vegetarian/)**
+
 一个网页文字小游戏，改编自韩江《素食者》第一篇，情节有改动。你扮演英惠，用每一次开口决定故事走向，共八个结局。
 
 ## 怎么玩
