@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>凌晨四点</title>
+<style>
+:root{
+  --ink:#070b0e; --panel:#0a1014; --ice:#cfe3ec; --paper:#eef3f4; --mute:#8798a2; --line:#24323b;
+  --serif:"Source Han Serif SC","Noto Serif SC","Noto Serif CJK SC","STZhongsong","Songti SC","FangSong","SimSun",serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--paper);font-family:var(--serif)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;text-align:left}
+:focus-visible{outline:1px solid var(--ice);outline-offset:4px}
+#top{position:fixed;top:12px;right:16px;z-index:30;display:flex;gap:18px;font-size:14px;color:var(--mute)}
+#top button{padding:8px 2px;text-shadow:0 0 5px #000,0 0 2px #000}
+body.ad #top button{text-shadow:none}
+#top button:hover{color:var(--paper)}
+
+/* 标题：冰箱 */
+#title{min-height:100%;display:flex;align-items:center;justify-content:center;gap:clamp(28px,7vw,110px);padding:64px 20px 40px;
+  background:radial-gradient(60% 70% at 62% 50%,#13212a 0,#070b0e 75%)}
+#intro{max-width:290px}
+#intro h1{font-size:clamp(38px,5vw,60px);font-weight:500;letter-spacing:.12em;margin:0 0 18px;line-height:1.2}
+#intro p{color:var(--mute);line-height:1.9;font-size:15px;margin:0 0 26px}
+#start{font-size:20px;border-bottom:1px solid var(--ice);padding:8px 2px;letter-spacing:.1em}
+#start:hover{color:#fff;border-bottom-width:2px}
+#spoil{margin-top:22px;color:var(--mute);font-size:15px;padding:8px 2px}
+#spoil:hover{color:var(--paper)}
+#list{width:min(350px,100%)}
+#list button{display:block;width:100%;padding:9px 0;border-top:1px solid var(--line);transition:padding .25s,background .25s}
+#list button:hover,#list button:focus-visible{padding-left:12px;background:#ffffff0a}
+#list b{font-weight:500;font-size:19px;letter-spacing:.06em}
+#list i{font-style:normal;font-size:13px;color:var(--ice);margin-left:10px}
+#list span{display:block;color:var(--mute);font-size:14px;line-height:1.6}
+#list .back{color:var(--mute);font-size:15px}
+#fridge{position:relative;width:min(300px,78vw);height:min(560px,76vh);min-height:440px;perspective:1300px;flex:none}
+#inside{position:absolute;inset:0;border:9px solid #a9bbc4;background:linear-gradient(#f3fbff,#bfd9e4);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);box-shadow:0 0 90px #a9d5e833}
+.cell{border-bottom:3px solid #9db7c3;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px}
+button.cell{width:100%;transition:background .25s}
+button.cell:hover{background:#ffffff80}
+.cell svg{width:78%;height:88%}
+.cell.new svg{animation:glow 2.4s ease-in-out 3}
+@keyframes glow{50%{filter:drop-shadow(0 0 10px #fff) brightness(1.25)}}
+#door{position:absolute;inset:0;width:100%;background:linear-gradient(100deg,#dfe8ec,#b4c3cb);transform-origin:right;transition:transform 1.1s cubic-bezier(.6,.05,.2,1);display:flex;align-items:center;justify-content:flex-start}
+#door::before{content:"";width:8px;height:130px;background:#6f828c;margin-left:20px}
+#door::after{content:"";position:absolute;left:0;right:0;top:31%;height:3px;background:#8798a2}
+#fridge.open #door{transform:rotateY(112deg)}
+
+/* 游戏 */
+#game{height:100%;display:grid;grid-template-rows:minmax(0,54fr) minmax(0,46fr);overflow:hidden}
+#stage{position:relative;overflow:hidden;background:#05080a}
+#stage svg{width:100%;height:100%;display:block}
+.fadein{animation:fade 1.1s both}
+@keyframes fade{from{opacity:0}}
+[data-hot]{cursor:pointer;outline-offset:6px}
+#stage [data-hot]{animation:hint 3.2s ease-in-out infinite}
+@keyframes hint{50%{filter:brightness(1.35) drop-shadow(0 0 12px #cfe3ec)}}
+#panel{overflow-y:auto;padding:22px max(20px,calc(50vw - 350px)) 26px;background:var(--panel);border-top:1px solid var(--line);cursor:pointer;transition:background .8s}
+#text p{margin:0 0 12px;font-size:19px;line-height:1.85;animation:fade .7s both;text-wrap:pretty}
+#text p.old{color:var(--mute)}
+#text p.aside{color:var(--ice);padding-left:22px}
+#text .word{color:inherit;border-bottom:1px dotted var(--mute)}
+#choices{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+#choices button{font-size:18px;line-height:1.6;padding:9px 0 9px 22px;border-top:1px solid var(--line);animation:fade .6s both;transition:padding .25s,background .25s}
+#choices button:hover,#choices button:focus-visible{padding-left:32px;background:#ffffff0a}
+#nav{display:flex;gap:24px;color:var(--mute);font-size:14px}
+#nav button{padding:8px 0}
+#nav button:hover{color:var(--paper)}
+#choices button.radical{border:2px solid #c8102e;background:#c8102e;color:#fff;padding:14px 20px;margin-top:14px}
+#choices button.radical:hover{background:#a50d26}
+
+/* 止痛 */
+body.ad #panel{background:#ffe25a;color:#15363a;border-color:#15363a}
+body.ad #text p.old{color:#4d5a2c}
+body.ad #choices button:not(.radical){background:#15363a;color:#ffe25a;border:0;padding:13px 24px;align-self:flex-start;font-size:20px}
+body.ad #nav{color:#4d5a2c} body.ad #top{color:#15363a}
+/* H 医生 */
+body.warm #panel{background:#1c1109;border-color:#5a3b1c}
+body.warm #text p.old{color:#a8906f} body.warm #text p,body.warm #choices button{color:#f3e2c2}
+body.warm #choices button{border-color:#4b3119}
+.descend{animation:descend 17s 1.2s cubic-bezier(.35,.12,.65,.94) forwards}
+@keyframes descend{to{transform:translateY(-2700px)}}
+.dolly{transform-origin:615px 455px;animation:dolly 4.1s cubic-bezier(.3,0,.25,1) both}
+@keyframes dolly{0%,12%{transform:scale(2.7)}}
+.dart{animation:dart 2.6s steps(1) infinite}
+@keyframes dart{0%{transform:translate(0,0)}30%{transform:translate(-9px,2px)}44%{transform:translate(8px,-3px)}70%{transform:translate(3px,5px)}82%{transform:translate(-5px,-2px)}}
+.buzz{animation:buzz .12s linear infinite}
+@keyframes buzz{50%{transform:translateX(3px)}}
+.ride{animation:ride 2.5s cubic-bezier(.12,.6,.2,1) both}
+@keyframes ride{from{transform:translateX(-1000px)}}
+.dust circle{animation:dust 3s 1.6s ease-out both}
+@keyframes dust{to{transform:translate(-50px,-34px);opacity:.15}}
+.surface,.appear{animation:fade 2.4s both}
+.floors{animation:floors 15s steps(16) both}
+@keyframes floors{to{transform:translateY(-960px)}}
+.smoke path{animation:smoke 4s ease-in-out infinite alternate}
+@keyframes smoke{to{transform:translate(9px,-14px);opacity:.4}}
+/* 说不出"不" */
+body.sick #game{animation:sick 1.3s}
+@keyframes sick{0%,100%{filter:none;transform:none}25%{filter:blur(4px) hue-rotate(50deg);transform:skewX(3deg) scale(1.03)}60%{filter:blur(6px) contrast(1.4);transform:skewX(-4deg) scale(1.05)}}
+
+#flash,#end{position:fixed;inset:0;background:#000;z-index:20;display:flex;align-items:center;justify-content:center}
+#flash svg{width:min(70vw,520px);animation:frame .85s both}
+@keyframes frame{0%,100%{opacity:0}35%,65%{opacity:.75}}
+#end{flex-direction:column;gap:22px;text-align:center;animation:fade 1.6s both;padding:24px}
+#end svg{width:130px;height:130px}
+#end h2{font-weight:500;font-size:34px;letter-spacing:.14em;margin:0}
+#end p{margin:0;color:var(--mute);line-height:1.8;max-width:26em}
+#end button{border-bottom:1px solid var(--ice);padding:8px 2px;margin-top:12px}
+#end button+button{border:0;color:var(--mute);margin-top:-6px}
+@media(max-width:720px){
+  #title{flex-direction:column-reverse;justify-content:flex-end;gap:34px}
+  #intro{max-width:300px}
+  #title{padding-top:56px}
+  #intro h1{margin-bottom:10px}#intro p{margin-bottom:14px}
+  #fridge{height:48vh;min-height:0;width:min(230px,70vw)}
+  #game{grid-template-rows:minmax(0,40fr) minmax(0,60fr)}
+  #text p{font-size:17px}#choices button{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){
+  *{transition:none!important}
+  #text p,#choices button,.fadein,.cell.new svg,body.sick #game,#stage [data-hot],.buzz,.dolly,.dart,.ride,.dust circle,.surface,.appear,.smoke path{animation:none!important}
+  .descend{animation-duration:.01s!important}
+  #stage animateTransform{display:none}
+}
+</style>
+</head>
+<body>
+<div id="top"><button id="home" hidden>回到冰箱</button><button id="mute" aria-pressed="false">静音</button></div>
+
+<main id="title">
+  <div id="intro">
+    <h1>凌晨四点</h1>
+    <p>改编自韩江《素食者》第一篇，情节有改动。<br>含家庭暴力、自伤与药物依赖的情节，不作直接描绘。</p>
+    <button id="start">走进厨房</button><br>
+    <button id="spoil">直接看结局（有剧透）</button>
+  </div>
+  <div id="list" hidden></div>
+  <div id="fridge"><div id="inside"></div><button id="door" aria-label="打开冰箱"></button></div>
+</main>
+
+<main id="game" hidden>
+  <div id="stage"></div>
+  <div id="panel"><div id="text" aria-live="polite"></div><div id="choices"></div>
+    <div id="nav"><button id="next">继续</button><button id="ff">快进读过的</button></div></div>
+</main>
+<div id="flash" hidden></div>
+<div id="end" hidden></div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem("veg_"+k))??d}catch{return d}},set(k,v){try{localStorage.setItem("veg_"+k,JSON.stringify(v))}catch{}}};
+
+/* ───────── 声音 ───────── */
+let AC=null,master=null,muted=store.get("mute",false),loops=[];
+function audio(){ if(AC){AC.resume();return} const C=window.AudioContext||window.webkitAudioContext; if(!C)return;
+  AC=new C();master=AC.createGain();master.gain.value=muted?0:.5;master.connect(AC.destination)}
+function tone(f,t=0,d=.3,type="sine",v=.2,lp=0){ if(!AC)return; const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+t;
+  o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v,s+Math.min(.04,d/3));g.gain.exponentialRampToValueAtTime(.0001,s+d);
+  let n=o; if(lp){const q=AC.createBiquadFilter();q.frequency.value=lp;o.connect(q);n=q} n.connect(g);g.connect(master);o.start(s);o.stop(s+d+.05);return o}
+function noise(t,d,f,v){ if(!AC)return; const b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
+  const s=AC.createBufferSource(),q=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;q.type="bandpass";q.frequency.value=f;g.gain.value=v;s.connect(q);q.connect(g);g.connect(master);s.start(AC.currentTime+t)}
+function stopLoops(){loops.forEach(f=>f());loops=[]}
+function hum(){ if(!AC)return; const g=AC.createGain();g.gain.value=.05;g.connect(master);const os=[50,100,151].map(f=>{const o=AC.createOscillator();o.frequency.value=f;o.connect(g);o.start();return o});loops.push(()=>os.forEach(o=>o.stop()))}
+function repeat(fn,ms){fn();const h=setInterval(fn,ms);loops.push(()=>clearInterval(h))}
+const tick=()=>{noise(0,.03,3200,.5);noise(.11,.03,2300,.4)};
+const clink=()=>{[1870,2710,4130].forEach(f=>tone(f,0,1.3,"sine",.1))};
+const ring=()=>tone(3300,0,1.5,"sine",.09);
+const clap=()=>{for(let i=0;i<70;i++)noise(Math.random()*3.2,.04,900+Math.random()*1500,.22)};
+const engine=v=>{for(let i=0;i<26;i++)tone(48+Math.sin(i/26*Math.PI)*30,i*.07,.09,"sawtooth",v*Math.sin((i+.5)/26*Math.PI),320)};
+const ODE=[64,64,65,67,67,65,64,62,60,60,62,64,64,62,62,0,64,64,65,67,67,65,64,62,60,60,62,64,62,60,60,0];
+const hz=m=>440*2**((m-69)/12);
+function ode(type,ms,v,oct=0){let i=0;repeat(()=>{const m=ODE[i++%32];if(m){tone(hz(m+oct),0,ms/1000*.95,type,v,2400);if(i%2)tone(hz(m+oct-12),0,ms/1000,"sine",v*.7)}},ms)}
+const cello=()=>{const s=[38,45,50,53,57,53,50,45,36,43,48,52,55,52,48,43];let i=0;repeat(()=>tone(hz(s[i++%16]),0,1.5,"sawtooth",.1,520),720)};
+let curMusic="";
+function music(m){ if(m===curMusic)return;curMusic=m;stopLoops();
+  if(m==="hum")hum(); if(m==="ad")ode("square",300,.045,12); if(m==="film")ode("sawtooth",420,.09); if(m==="cello"||m==="table")cello();
+  if(m==="table")repeat(()=>{for(let i=0;i<2;i++)tone(155,i*.45,.32,"square",.022,260)},3300);
+  if(m==="warm"){const w=[60,67,72,76,74,67,57,64,69,72,71,64];let i=0;repeat(()=>tone(hz(w[i++%12]),0,2.4,"sine",.07),950)}
+  if(m==="cicada")repeat(()=>{for(let i=0;i<7;i++)noise(i*.085,.06,5200,.09)},880);
+  if(m==="cellar"){repeat(()=>{tone(1500,0,.09,"sine",.12);tone(980,.07,.2,"sine",.07)},1900);repeat(()=>{for(let i=0;i<2;i++)tone(155,i*.45,.32,"square",.05,420)},3300);hum()}}
+
+/* ───────── 剪影 ───────── */
+const D="#05090c",RIM="#2b3b45",W="#eef3f4";
+const woman=(x,y,s=1,back=true)=>`<g transform="translate(${x} ${y}) scale(${s})"><path fill="#cfd9de" d="M-14-22h10v20h-14zM5-22h10l4 20H5z"/><path fill="${W}" d="M-23-246Q0-256 23-246L31-150Q50-70 60-20Q0-6-60-20Q-50-70-31-150Z"/><path fill="#dfe8ec" d="M-23-245Q-40-200-37-118h9L-18-205zM23-245Q40-200 37-118h-9L18-205z"/>${back?"":`<ellipse cy="-275" rx="19" ry="25" fill="${W}"/>`}<path fill="#51616b" d="${back?"M-24-282Q-25-309 0-309Q25-309 24-282L31-205Q0-190-31-205Z":"M-23-272Q-27-309 0-309Q27-309 23-272L29-212L17-210Q21-262 13-284Q-6-276-15-284Q-21-262-17-210L-29-212Z"}"/></g>`;
+const man=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="${D}" stroke="${RIM}" stroke-width="2"><path d="M-28-150L-24 0H-4L0-120L4 0H24L28-150Z"/><path d="M-20-262Q-46-256-48-226L-52-120H-38L-34-200V-140H34V-200L38-120H52L48-226Q46-256 20-262Z"/><ellipse cy="-288" rx="20" ry="25"/></g>`;
+const bust=(x,y,s=1,w=false)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-62 0Q-62-74-18-84H18Q62-74 62 0Z" fill="${w?W:D}" stroke="${w?W:RIM}" stroke-width="2"/><ellipse cy="-114" rx="23" ry="29" fill="${w?W:D}" stroke="${w?W:RIM}" stroke-width="2"/>${w?`<path fill="#51616b" d="M-27-110Q-31-150 0-150Q31-150 27-110L34-58L20-56Q24-100 14-124Q-8-114-17-124Q-24-100-20-56L-34-58Z"/>`:""}</g>`;
+const plaid=(id,a,b,c)=>`<pattern id="${id}" width="24" height="24" patternUnits="userSpaceOnUse"><path fill="${a}" d="M0 0h24v24H0z"/><path fill="${b}" d="M0 0h8v24H0zM0 0h24v8H0z" opacity=".7"/><path stroke="${c}" stroke-width="1.300" opacity=".8" d="M16 0v24M0 16h24"/></pattern>`;
+/* H 医生：格纹三件套、宽驳头、佩斯利领带、口袋巾、侧分背头 */
+const lecter=(x,y,s,f,legs)=>`<g transform="translate(${x} ${y}) scale(${s})">${legs?`<path fill="url(#${f})" stroke="#1a100a" stroke-width="1.500" d="M-54 26h108q14 30 4 48l-22 6 6 92H12L4 84q-34 10-62-4-12-28 4-54z"/><path fill="url(#${f})" stroke="#1a100a" stroke-width="1.500" d="M40 40q22 10 16 30L-22 96l-52 42-20-24 50-46z"/><path fill="#140c08" d="M-70 134l-26-24q-16 8-26 28-2 10 10 8 24 0 42-12zM12 170h32q18 4 24 14 0 6-8 6H12z"/>`:""}
+  <path fill="url(#${f})" stroke="#c99a55" stroke-opacity=".5" stroke-width="1.500" d="M-66 34Q-84-30-70-62-62-80-20-90h40Q62-80 70-62 84-30 66 34z"/><path stroke="#140c08" stroke-width="2" opacity=".6" fill="none" d="M-50 34q2-40-4-62M50 34q-2-40 4-62"/>
+  <path fill="#f4ecdc" d="M-17-90h34L6-34H-6z"/><path fill="url(#${f})" stroke="#140c08" stroke-width="1.500" d="M-24-52L0-22 24-52 18 34h-36z"/><g fill="#d9ab5e"><circle cy="-8" r="2"/><circle cy="6" r="2"/><circle cy="20" r="2"/></g>
+  <path fill="url(#paisley)" stroke="#36152a" d="M-9-84H9L6-70l8 34L0-20l-14-16 8-34z"/><path fill="#6d3156" d="M-10-85h20L6-69H-6z"/><path fill="#fff" d="M-17-94l8 4 3 16-14-6zM17-94l-8 4-3 16 14-6z"/>
+  <path fill="url(#${f})" stroke="#140c08" stroke-width="2" d="M-20-88L-46-66l-10 4 14 10-6 6L-12 26l-4-34-8-46zM20-88l26 22 10 4-14 10 6 6L12 26l4-34 8-46z"/><path fill="#e9d3a8" d="M34-34l4-12 6 8 6-9 3 11 4 2-1 6-22 1z"/>
+  <path fill="#c9a583" d="M-10-104h20v16L0-78l-10-10z"/><path fill="#d8b592" d="M-22-126q0-28 22-28t22 28q0 16-9 27-7 8-13 8t-13-8q-9-11-9-27z"/><path fill="#b99272" d="M4-91q9 0 14-12 5-10 4-28l-8 22z" opacity=".7"/>
+  <path fill="#4a3a2c" d="M-24-122q-6-36 18-42 26-6 32 16 3 14-2 28-3-16-9-22-14 4-29-3-7 8-10 23z"/><path fill="none" stroke="#8a7055" stroke-width="1.500" d="M-12-148q18-12 34 4M-10-154q16-8 28 2"/></g>`;
+const defs=`<defs><linearGradient id="cold" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#f1fbff"/><stop offset="1" stop-color="#a7cbd9"/></linearGradient><radialGradient id="lamp"><stop stop-color="#9ec0ce" stop-opacity=".4"/><stop offset="1" stop-color="#9ec0ce" stop-opacity="0"/></radialGradient><radialGradient id="fire"><stop stop-color="#ffc46b" stop-opacity=".55"/><stop offset="1" stop-color="#ffc46b" stop-opacity="0"/></radialGradient>${plaid("plaidA","#5d4a3a","#4d3c2f","#c99a55")}${plaid("plaidB","#27323f","#1f2833","#8d7a5c")}<pattern id="paisley" width="13" height="15" patternUnits="userSpaceOnUse" patternTransform="rotate(18)"><path fill="#5a2747" d="M0 0h13v15H0z"/><path fill="#d9ab5e" d="M4 3q5-2 6 3 0 5-5 6 3-4 0-5-3-1-1-4z"/><circle cx="7" cy="6.500" r="1.100" fill="#5a2747"/></pattern></defs>`;
+const wall=(a,b,h=700)=>`<path fill="${a}" d="M0 0h1600v900H0z"/><path fill="${b}" d="M0 ${h}h1600v${900-h}H0z"/>`;
+const hot=(k,label,inner)=>`<g data-hot="${k}" tabindex="0" role="button" aria-label="${label}">${inner}</g>`;
+const plate=(x,y,r=44)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.24}" fill="#b9c9d0"/><ellipse cx="${x}" cy="${y-2}" rx="${r*.68}" ry="${r*.15}" fill="#8fa3ad"/>`;
+const orange=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#f28a1c"/><path d="M${x} ${y-r}q${r*.2}-${r*.5} ${r*.7}-${r*.5}q-${r*.1} ${r*.5}-${r*.7} ${r*.5}" fill="#3e7a4a"/>`;
+const meats=()=>{let s="";for(let r=0;r<4;r++)for(let i=0;i<4;i++)s+=`<path fill="${["#8a9ba4","#74868f","#9fb0b8"][(r+i)%3]}" d="M${800+i*50} ${402+r*88}q4-${34+i*4} 24-34q20 2 20 34z"/>`;return s};
+const fridge=(full)=>`<path fill="#cfe9f4" opacity=".13" d="M780 230L1010 230L1140 880H330z"/><path fill="#8fa3ad" d="M775 215h250v490H775z"/><path fill="url(#cold)" d="M790 230h220v460H790z"/>${full?meats():""}<path stroke="#8db0be" stroke-width="5" d="M790 316h220M790 404h220M790 492h220M790 580h220"/><path fill="#6b7f89" d="M1025 215l110-28v550l-110-32z"/>`;
+/* 有了颜色的丈夫；a1/a2 是两条手臂的走向（肩→肘→手），odd 是穿错的鞋 */
+const hairM=(m)=>`<path fill="#2a2420" d="M-24-292q-6-34 24-36 32 0 26 36l-5 10q-2-18-10-24-16 6-28 0-4 8-3 24z"/>${m?`<path fill="none" stroke="#2a2420" stroke-width="5" stroke-linecap="round" d="M-14-322l-8-13M2-326l4-14M14-320l12-9"/>`:""}`;
+const him=(x,y,s,a1="M-42-236L-54-180-48-128",a2="M42-236L54-180 48-128",odd=0)=>{const h=d=>d.match(/-?\d+/g).slice(-2);return `<g transform="translate(${x} ${y}) scale(${s})"><path fill="#3a4753" d="M-34-152h68L30-6H6L0-112-6-6h-24z"/><path fill="#15191c" d="M-34-8h30v10q-16 6-34 0z"/>${odd?`<path fill="#a8713c" d="M2-11h36q12 14 8 17-24 7-46 0z"/><path stroke="#6f4722" stroke-width="3" d="M8-5h26"/>`:`<path fill="#15191c" d="M4-8h30l4 10q-18 6-34 0z"/>`}
+  <path fill="#c3d2d9" d="M-20-262Q-46-256-48-236L-38-146h76l10-90Q46-256 20-262z"/><path fill="none" stroke="#c3d2d9" stroke-width="21" stroke-linecap="round" stroke-linejoin="round" d="${a1}${a2}"/><path fill="none" stroke="#9fb1ba" stroke-width="2" d="M-32-226l6 76M32-226l-6 76"/>${[a1,a2].map(d=>`<circle cx="${h(d)[0]}" cy="${h(d)[1]}" r="11" fill="#d9b48f"/>`).join("")}
+  <path fill="#d9b48f" d="M-9-274H9v16L0-248l-9-10z"/><path fill="#4d6674" d="M-6-246H7l5 62-8 10-9-9z"/><path fill="#fff" d="M-16-266l14 14-12 8zM16-266L2-252l12 8z"/><ellipse cy="-290" rx="20" ry="25" fill="#d9b48f"/>${hairM(1)}</g>`};
+const himSit=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path fill="#7f98a6" d="M-62 0Q-62-74-18-84H18Q62-74 62 0z"/><path stroke="#a9bcc6" stroke-width="3" d="M-44-60V0M-26-78V0M26-78V0M44-60V0"/><path fill="#d9b48f" d="M-10-94h20v10L0-66l-10-18z"/><ellipse cy="-114" rx="22" ry="28" fill="#d9b48f"/><g transform="translate(0 176)">${hairM(1)}</g></g>`;
+const herSit=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path fill="#fdfaf2" d="M-62 0Q-62-74-18-84H18Q62-74 62 0z"/><path fill="#e8cdb0" d="M-9-92H9v12L0-72l-9-8z"/><ellipse cy="-114" rx="22" ry="28" fill="#e8cdb0"/><path fill="#3a2f2a" d="M-27-110Q-31-150 0-150Q31-150 27-110L34-58L20-56Q24-100 14-124Q-8-114-17-124Q-24-100-20-56L-34-58Z"/></g>`;
+const sticks=(x,y,c,a=0)=>`<path stroke="${c}" stroke-width="5" stroke-linecap="round" d="M${x} ${y}l86 ${-6+a}M${x+2} ${y+9}l86 ${-4+a}"/>`;
+const greens=(x,y,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})"><path fill="#5d8a55" d="M-34 0q-16-40 8-60 10-22 28-12 22-8 26 16 22 18 6 56z"/><path fill="#83ad72" d="M-14 0q-10-34 8-54 14 24 8 54z"/><path stroke="#dfe9cf" stroke-width="5" d="M4 0v-34"/></g>`;
+const pork=(x,y,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})"><path fill="#d9a59a" d="M-46-40q46-14 92 0v40h-92z"/><path fill="#f3e3d8" d="M-46-28q46-12 92 0v9q-46-11-92 0zM-46-9q46-10 92 0v7q-46-9-92 0z"/></g>`;
+/* 白狗：t 是疲惫程度 0–3 */
+const dogHead=(t,g="")=>`<g ${g}><path fill="#e9e2cc" d="M-32-26q-30 2-34 44 2 20 16 16 14-18 24-40zM32-26q30 2 34 44-2 20-16 16-14-18-24-40z"/><path fill="#fff" d="M-36-6q0-38 36-38T36-6q0 22-14 32Q14 46 0 46t-22-20Q-36 16-36-6z"/>${t>1?`<path fill="#cf9d92" d="M-8 34h17l2 ${16+t*7}q-9 12-20 0z"/>`:""}<path fill="#2b2720" d="M-10 16q10-7 20 0-2 11-10 12-8-1-10-12z"/><path stroke="#2b2720" stroke-width="2.500" fill="none" d="M0 28v7"/><g fill="#1c1914"><ellipse cx="-15" cy="-4" rx="6" ry="${7-t*1.3}"/><ellipse cx="15" cy="-4" rx="6" ry="${7-t*1.3}"/></g><circle cx="-13" cy="-6" r="2.200" fill="#fff"/><circle cx="17" cy="-6" r="2.200" fill="#fff"/></g>`;
+const dogRun=t=>`<g stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="21"><path stroke="#ddd4b8" d="${["M-66-84L-112-46-96-6M62-84L112-52 130-14","M-66-84L-100-42-88-4M62-84L98-46 112-6","M-66-78L-86-38-104-4M62-78L82-40 72-4","M-66-66L-98-34-132-6M62-66L92-36 78-4"][t]}"/><path stroke="#fff" d="${["M-78-84L-60-42-30-10M70-84L58-40 34-10","M-78-84L-62-42-44-6M70-84L66-40 50-4","M-78-78L-64-38-70-4M70-78L60-38 46-4","M-78-66L-60-32-90-6M70-66L56-30 30-6"][t]}"/><path stroke="#fff" stroke-width="15" d="${["M-90-112q-44-16-36-64","M-90-112q-46-4-54-44","M-90-104q-42 10-50 44","M-90-92q-30 20-34 62"][t]}"/></g><path fill="#fff" d="M-98-${118-t*7}Q-60-${152-t*7} 0-${142-t*8}Q60-${154-t*8} 96-${128-t*8} 112-90 86-68 40-${52-t*3} 0-62-50-50-92-62-114-90-98-${118-t*7}z"/><path fill="#ddd4b8" d="M-88-64q40 10 88 2 46-10 84-8-34 22-84 20-56 2-88-14z" opacity=".8"/><path stroke="#7a6843" stroke-width="9" d="M82-${146-t*12}l34 ${22+t*3}"/>${dogHead(t,`transform="translate(${112+t*3} ${-172+t*26}) rotate(${t*5})"`)}`;
+const dogSit=`<path fill="#fff" d="M-44 0q-14-96 14-128h60q28 32 14 128z"/><path stroke="#ddd4b8" stroke-width="4" fill="none" d="M-14-4v-62M14-4v-62"/><path fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" d="M44-8q36 0 38-34"/>${dogHead(0,'transform="translate(0 -160)"')}`;
+const girlBack=(x,y,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})"><path fill="#e3c9a6" d="M-26-120h20V0h-20zM8-120h20V0H8zM-50-246l16-4-6 116h-16zM50-246l-16-4 6 116h16z"/><path fill="#fff" stroke="#c9bd98" stroke-width="2" d="M-29-66h26v34h-26z"/><path stroke="#c9bd98" stroke-width="2" d="M-29-56l26 6M-29-44l26 6"/><path fill="#4b4335" d="M-30-6h26v10h-30zM6-6h26l4 10H6z"/><path fill="#fff" d="M-36-262h72l28 156q-64 18-128 0z"/><path fill="#e9e2cc" d="M10-250l26-10 28 154q-20 7-40 9z"/><path fill="#e3c9a6" d="M-10-282h20v24h-20z"/><path fill="#2b2720" d="M-42-290q-6-62 42-62t42 62l3 24q-45 14-90 0z"/></g>`;
+/* 库布里克的眼睛：一侧长假睫毛，两侧都被撑开 */
+function eyeball(x,y,i,lash){
+  const film=[`<path fill="#fff3cf" d="M-34-24h68v48h-68z"/><path fill="#5b3a26" d="M-20 12q4-30 22-28 20 2 20 28z"/>`,`<path fill="#fff3cf" d="M-34-24h68v48h-68z"/><path fill="none" stroke="#2a363c" stroke-width="5" stroke-linecap="round" d="M-16-8v2M16-8v2M-18 6q18 16 36 0"/>`,`<path fill="#fff" d="M-34-24h68v48h-68z"/><text y="17" text-anchor="middle" font-size="46" font-weight="700" fill="#070b0e">不</text>`][i%3];
+  const spike=(a,up,L,w)=>{const rx=136,ry=up?112:98,c=Math.cos(a),q=Math.sin(a)*(up?-1:1),px=c*rx*.97,py=8+q*ry*.93,dx=c*.85,dy=q,n=Math.hypot(dx,dy);return `<path fill="#070b0e" d="M${(px-dy/n*w).toFixed(1)} ${(py+dx/n*w).toFixed(1)}Q${(px+dx*L*.6+c*8).toFixed(1)} ${(py+dy*L*.5).toFixed(1)} ${(px+dx*L*1.15).toFixed(1)} ${(py+dy*L).toFixed(1)}Q${(px+dx*L*.4).toFixed(1)} ${(py+dy*L*.55).toFixed(1)} ${(px+dy/n*w).toFixed(1)} ${(py-dx/n*w).toFixed(1)}z"/>`};
+  const range=(n,f,t)=>Array.from({length:n},(_,k)=>f+(t-f)*k/(n-1));
+  return `<g transform="translate(${x} ${y})"><ellipse rx="172" ry="146" fill="#aebdc3"/><path fill="#fbfdfd" stroke="#3a4a52" stroke-width="7" d="M-142 12Q-96-108 0-112 96-108 142 12 92 100 0 102-92 100-142 12z"/>
+  <path fill="none" stroke="#b5c3c9" stroke-width="2.5" d="M-126 12q24-8 44 2m-22-3l10-14M126 12q-24-8-44 2m20-3l-8 16M-92 58q22-4 30-18M92 58q-20-6-28-20"/>
+  <g class="dart"><circle r="72" fill="#5f8797"/><circle r="72" fill="none" stroke="#2f4a56" stroke-width="7"/>${range(28,0,6.06).map(a=>`<path stroke="#8fb2bf" stroke-width="2.500" d="M${(Math.cos(a)*50).toFixed(1)} ${(Math.sin(a)*50).toFixed(1)}L${(Math.cos(a)*66).toFixed(1)} ${(Math.sin(a)*66).toFixed(1)}"/>`).join("")}<circle r="50" fill="#070b0e"/>${film}</g>
+  ${lash?range(13,.42,2.72).map(a=>spike(a,true,62,7)).join("")+range(9,.5,2.64).map(a=>spike(a,false,70,8)).join(""):""}
+  <g fill="none" stroke="#6d7f88" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M-52-84v-54q0-14 14-14H38q14 0 14 14v54M-52-84q0 12 12 12M52-84q0 12-12 12M0-152v-84M-46 78v48q0 14 14 14h64q14 0 14-14V78M-46 78q0-12 12-12M46 78q0-12-12-12"/></g><path fill="none" stroke="#e9f0f2" stroke-width="2" d="M-54-90v-46M50-90v-46M-48 84v40M44 84v40"/></g>`}
+/* 螺旋楼梯：九圈，半径逐圈收窄，颜色由烛光转冷 */
+function spiral(){const T=9,N=16,X=800,Y=1010,P=184,back=[],front=[];
+  const at=(a,r,h=0)=>{const t=a/(2*Math.PI);return [X+Math.cos(a)*r,Y+t*P+Math.sin(a)*r*.27-h].map(v=>v.toFixed(1)).join(" ")};
+  const R=a=>330-a/(2*Math.PI)*21,da=2*Math.PI/N;
+  for(let i=0;i<T*N;i++){const a=i*da,b=a+da,k=i/(T*N),r=R(a),y=Y+i/N*P,near=Math.sin(a+da/2),
+    hue=k<.55?28:200,sat=k<.55?42*(1-k/.55):(k-.55)*50,lit=11+(near+1)*8,c=l=>`hsl(${hue.toFixed(0)} ${sat.toFixed(0)}% ${l.toFixed(0)}%)`;
+    const flat=(q,rr,d=0)=>`${(X+Math.cos(q)*rr).toFixed(1)} ${(y+Math.sin(q)*rr*.27+d).toFixed(1)}`;
+    (near<0?back:front).push(`<path fill="${c(lit*.5)}" d="M${flat(a,14)}L${flat(a,r)}L${flat(b,r)}L${flat(b,r,15)}L${flat(a,r,15)}L${flat(a,14,15)}z"/><path fill="${c(lit+7)}" d="M${flat(a,14)}L${flat(a,r)}L${flat(b,r)}L${flat(b,14)}z"/>`+
+      `<path fill="none" stroke="${c(lit+13)}" stroke-width="2.5" d="M${flat(a,r-5)}L${flat(a,r-5,-74)}"/><path fill="none" stroke="${c(lit+22)}" stroke-width="6" stroke-linecap="round" d="M${at(a,r-5,74)}L${at(b,R(b)-5,74)}"/>`)}
+  return back.join("")+`<path fill="#1b1410" d="M788 926h24v1774h-24z"/><path fill="#4a3a2a" d="M791 926h4v1774h-4z"/>`+front.join("")}
+const SC={
+  black:()=>`<path d="M0 0h1600v900H0z"/>`,
+  kitchen:o=>wall("#0a1217","#0e191f")+`<path fill="#0d171d" d="M560 430h215v275H560z"/>`+(o.split?fridge(false)+pork(845,488,.6)+pork(845,400,.55)+greens(955,488,.75)+greens(955,400,.65)+`<path fill="none" stroke="#c9a65e" stroke-width="10" d="M901 230l-6 118 9 114-7 116 5 110"/>`:o.empty||o.full?fridge(o.full):hot("f1","冰箱深处",fridge(true)))+(o.woman===0?"":woman(690,805,1.32))+(o.man===0?"":man(500,790,1.2)+(o.chair?`<path fill="${D}" stroke="${RIM}" stroke-width="3" d="M555 640h70v14h-6v140h-8V654h-42v140h-8V560h8z"/>`:"")),
+  stand:()=>SC.family({her:0})+`<path fill="#05090c" opacity=".35" d="M0 0h1600v900H0z"/><ellipse cx="780" cy="764" rx="330" ry="24" fill="#000" opacity=".4"/>`+man(1040,762,1.5)+`<path fill="none" stroke="${D}" stroke-width="32" stroke-linecap="round" d="M985 410L930 470"/><path stroke="#b9c9d0" stroke-width="4" d="M930 472l-44-26M932 464l-40-30"/><path fill="#8a6a52" d="M872 420h24v24h-24z"/>`+woman(625,766,1.4,false)+him(790,764,1.45,"M-42-236L-74-190-88-150","M42-236L66-206 62-250"),
+  lift:()=>`<path fill="#11181c" d="M0 0h1600v900H0z"/><path fill="#a99f8c" d="M420 0h760v900H420z"/><path fill="#c9bea6" d="M470 0h660v690H470z"/><path fill="#e8dcc0" opacity=".6" d="M640 0h320l110 690H530z"/><path stroke="#a4987f" stroke-width="5" d="M470 0v690M690 0v690M910 0v690M1130 0v690"/><path fill="#8b806b" d="M470 690h660l50 210H420z"/><path fill="#8b806b" d="M470 470h660v14H470z"/>
+    <path fill="#22292c" d="M736 162h128v62H736z"/><clipPath id="floor"><path d="M740 166h120v54H740z"/></clipPath><g clip-path="url(#floor)"><g class="floors" font-family="monospace" font-size="44" font-weight="700" fill="#ffd98a" text-anchor="middle">${Array.from({length:17},(_,i)=>`<text x="800" y="${208+i*60}">${17-i}</text>`).join("")}</g></g>
+    <ellipse cx="800" cy="738" rx="230" ry="16" fill="#5d5443" opacity=".5"/>`+woman(700,738,1.42,false)+him(890,738,1.45,"M-42-236L-66-186-84-142","M42-236L56-180 50-128",1),
+  split:()=>`<path fill="#7d929c" d="M0 0h1600v900H0z"/><path fill="url(#cold)" d="M440 0h720v900H440z"/><path fill="#fff" opacity=".5" d="M440 0h40v900h-40z"/>${[325,520,715].map(y=>`<path fill="#9fc0cd" d="M440 ${y}h720v13H440z"/>`).join("")}
+    ${pork(545,325,1.15)+pork(690,325,1.05)+pork(560,520,1.2)}<path fill="#c79f78" d="M625 482h150v38H625z"/>${[645,680,715,752].map(x=>`<ellipse cx="${x}" cy="478" rx="15" ry="20" fill="#f1dfc6"/>`).join("")}<path fill="#fff" d="M500 610l14-24h52l14 24v105h-80z"/><path fill="#5f8797" d="M500 640h80v36h-80z"/><path fill="#3f5e3f" d="M650 600h22v24q14 8 14 26v65h-50v-65q0-18 14-26z"/>
+    ${greens(900,325,1.5)+greens(1020,325,1.7)+greens(1105,325,1.2)}<path fill="#f6f2e4" d="M870 452h120v68H870z"/><path stroke="#d9d2bb" stroke-width="3" d="M910 452v68M950 452v68M870 486h120"/><path fill="#f3f4ec" d="M1040 520q-16-70 20-88 40 16 22 88z"/><path fill="#5d8a55" d="M1056 434q-20-34-8-40 8 8 12 22 4-24 16-26 4 18-8 44z"/>${[880,930,985].map((x,i)=>`<path fill="#b99a78" d="M${x-26} 680q2-40 28-40t28 40z"/><path fill="#efe3cf" d="M${x-9} 680h20v35h-20z"/>`).join("")}${greens(1085,715,1.3)}
+    <path fill="none" stroke="#d2ae63" stroke-width="30" d="M806 0l-14 190 20 190-22 180 16 340"/><path fill="none" stroke="#e8cc8d" stroke-width="3" d="M797 0l-14 190 20 190-22 180 16 340"/>
+    <g transform="rotate(-5 600 210)"><path fill="#ffeaa6" d="M560 160h84v70h-84z"/><text x="602" y="210" text-anchor="middle" font-size="42" fill="#4a4030">他</text></g><g transform="rotate(4 1000 200)"><path fill="#ffeaa6" d="M880 152h84v70h-84z"/><text x="922" y="202" text-anchor="middle" font-size="42" fill="#4a4030">我</text></g>`,
+  balcony:()=>`<path fill="#231d18" d="M0 0h1600v900H0z"/><circle cx="1000" cy="330" r="520" fill="url(#fire)"/><path fill="#3a2f26" d="M0 700h1600v200H0z"/><path fill="#15232e" d="M440 130h340v570H440z"/>${Array.from({length:26},(_,i)=>`<path fill="${i%3?"#f2c878":"#9ec0ce"}" opacity=".6" d="M${450+(i*71)%320} ${300+(i*47)%170}h9v11h-9z"/>`).join("")}<path fill="#0e1820" d="M440 520h340v180H440z"/><path stroke="#4b5f6a" stroke-width="7" d="M440 540h340M480 540v160M530 540v160M580 540v160M630 540v160M680 540v160M730 540v160"/>`+him(545,698,1.18,"M-42-236L-50-180-28-140","M42-236L74-190 100-172")+`<path fill="#4a4f52" d="M635 556h122l-14 34h-94zM660 590h9v108h-9zM724 590h9v108h-9z"/><path fill="#ff9d4a" d="M645 552h102v7H645z"/>${[655,690,722].map(x=>`<path fill="#d9a59a" d="M${x} 543h26v9h-26z"/>`).join("")}<g class="smoke" fill="none" stroke="#cfd9de" stroke-width="10" stroke-linecap="round" opacity=".35"><path d="M672 530q-26-50 0-100t-6-110M704 530q-26-50 0-100t-6-120M732 530q-26-50 0-100t-6-90"/></g><path fill="none" stroke="#7d6a55" stroke-width="16" d="M440 130h340v570H440z"/><path stroke="#7d6a55" stroke-width="10" d="M770 130v570"/><path fill="#e9c98f" d="M960 210l34-54h60l34 54z"/><path stroke="#7d6a55" stroke-width="5" d="M1024 0v156"/>`+herSit(1010,600,1.55)+`<path fill="#7a573a" d="M810 596h400v30H810z"/><path fill="#5d4029" d="M840 626h24v140h-24zM1150 626h24v140h-24z"/><path fill="#fdfaf2" d="M960 566h92q-6 32-32 32h-28q-26 0-32-32z"/><path fill="#83ad72" d="M966 566q12-22 30-14 16-12 26 2 18-4 24 12z"/>${sticks(1072,586,"#8a5a33")}<path fill="#d3e0e6" d="M834 570h72q-4 28-24 28h-24q-20 0-24-28z"/>`+`<path stroke="#3b5661" stroke-width="5" stroke-linecap="round" d="M826 562l88 2M826 554l88 3"/>`,
+  dawn:()=>`<path fill="#2a211a" d="M0 0h1600v900H0z"/><circle cx="800" cy="330" r="640" fill="url(#fire)"/><path fill="#3a2d22" d="M0 690h1600v210H0z"/><path fill="#8fa3ad" d="M440 200h170v500H440z"/><path fill="#b9c9d0" d="M452 212h146v160H452zM452 384h146v304H452z"/><path fill="#5d727c" d="M580 260h7v70h-7zM580 420h7v110h-7z"/><path fill="#ffeaa6" d="M480 420h40v36h-40z"/><path fill="#36546b" d="M910 180h230v230H910z"/><path fill="#7fa0b3" d="M910 320h230v90H910z"/><path fill="#d8b592" opacity=".55" d="M910 376h230v34H910z"/><path fill="none" stroke="#6b5440" stroke-width="12" d="M910 180h230v230H910zM1025 180v230"/>
+    <circle cx="700" cy="240" r="36" fill="#f3e7cf" stroke="#6b5440" stroke-width="6"/><path stroke="#3a2f2a" stroke-width="4" stroke-linecap="round" d="M700 240l20 12M700 240l4-26"/><path fill="#e9c98f" d="M766 206l28-46h52l28 46z"/><path stroke="#6b5440" stroke-width="5" d="M820 0v160"/>`+herSit(710,620,1.6)+himSit(960,620,1.65)+`<path fill="#7a573a" d="M560 612h560v34H560z"/><path fill="#5d4029" d="M596 646h26v130h-26zM1058 646h26v130h-26z"/><path fill="#fdfaf2" d="M690 566h48v46h-48zM738 576q22 0 20 14t-20 12v-7q12 1 12-6t-12-6z"/><path fill="#a9bcc6" d="M930 566h48v46h-48zM930 576q-22 0-20 14t20 12v-7q-12 1-12-6t12-6z"/><g class="smoke" fill="none" stroke="#fdfaf2" stroke-width="5" stroke-linecap="round" opacity=".35"><path d="M714 556q-14-20 0-40t0-34M954 556q-14-20 0-40t0-34"/></g>
+    <path stroke="#8a5a33" stroke-width="5" stroke-linecap="round" d="M822 580l-13-66M829 580l-6-70"/><path stroke="#3b5661" stroke-width="5" stroke-linecap="round" d="M840 580l5-70M847 580l14-64"/><path fill="#d2b48a" d="M810 562h50l-6 50h-38z"/>`,
+  dinner:o=>wall("#0a1115","#0c161b",640)+`<circle cx="800" cy="330" r="430" fill="url(#lamp)"/><path fill="#1b2a32" d="M797 0h6v170h-6z"/><path fill="#9db7c3" d="M740 215l28-48h64l28 48z"/>`+bust(560,620,1.35)+bust(1040,620,1.35,true)+`<path fill="#1a272e" d="M420 610h760l50 60H370z"/><path fill="#10191e" d="M370 670h860v30H370z"/>`+plate(620,630)+plate(760,640)+plate(980,630)+(o.knife===0?"":hot("f2","案板上的刀",`<path fill="#33454f" d="M810 618h120l12 34H800z"/><path fill="#dce9ef" d="M822 632h48l5-4 5 4h26q-8 13-30 13h-54z"/><path fill="#05090c" d="M900 630h34v8h-34z"/>`)),
+  car:()=>wall("#0b1318","#060a0d",560)+`<path fill="#101d25" d="M300 120h1000l130 400H170z"/>`+[380,520,690,900,1080,1220].map((x,i)=>`<circle cx="${x}" cy="${240+(i*67)%180}" r="${8+i%3*6}" fill="#9ec0ce" opacity=".4"/>`).join("")+`<path fill="#060a0d" d="M740 120h120v34H740z"/>`+bust(580,800,2)+bust(1020,800,2,true)+`<path d="M400 640a150 60 0 0 1 300 0" fill="none" stroke="${RIM}" stroke-width="12"/>`,
+  banquet:o=>wall("#0b1317","#0c161a",620)+`<circle cx="800" cy="330" r="560" fill="url(#lamp)"/>`+[330,470,610,990,1130,1270].map((x,i)=>bust(x,560+(i%3)*8,1.15)).join("")+bust(800,565,1.2,true)+`<ellipse cx="800" cy="680" rx="640" ry="150" fill="#1a272e" stroke="${RIM}" stroke-width="3"/>`+[420,560,1040,1180,640,960].map((x,i)=>plate(x,640+(i%3)*34,54)).join("")+plate(800,632,62)+(o.fruit?`<path fill="#d9e6c3" d="M764 632q8-28 28 0z"/>`+hot("orange","一瓣橙子",`<circle cx="826" cy="612" r="34" fill="transparent"/>`+orange(826,614,17)):""),
+  night:()=>wall("#070c10","#0a1115",690)+`<path fill="#13222b" d="M690 130h240v300H690z"/><circle cx="860" cy="210" r="26" fill="#cfe3ec"/><path stroke="#070c10" stroke-width="9" d="M810 130v300M690 280h240"/><path fill="#0f1b22" d="M400 250h170v450H400z"/>`+man(485,700,1.12)+hot("f4","桌上的碗",`<path fill="#1a272e" d="M850 640h330v18h-20v130h-14V658H880v130h-14V658h-16z"/><path fill="#b9c9d0" d="M965 600h90q-6 40-30 40h-30q-24 0-30-40z"/><ellipse cx="1010" cy="600" rx="45" ry="9" fill="#74868f"/>`)+woman(740,810,1.2,false),
+  phone:()=>wall("#0a1115","#0d171c",650)+`<circle cx="800" cy="480" r="420" fill="url(#lamp)"/><path fill="#1a272e" d="M480 640h640v26H480z"/><path fill="#9db7c3" d="M640 640l26-92h150l26 92z"/><circle cx="741" cy="594" r="30" fill="#33454f"/><circle cx="741" cy="594" r="11" fill="#9db7c3"/><path fill="none" stroke="#6b7f89" stroke-width="7" d="M842 620q40 30 60 0t50 0 50 0 40-8"/><path fill="#dfe8ec" d="M960 606q90-44 180 0l-12 30-40-6-6-14h-64l-6 14-40 6z"/>`,
+  potato:()=>wall("#0c151a","#101b21",490)+`<g transform="translate(0 -110)"><path fill="#182830" d="M480 330h640v270H480z"/><path fill="#22343d" d="M600 250h400v80H600z"/>`+man(530,800,1.25)+bust(800,760,1.5,true)+`<path fill="${W}" d="M700 752h200q60 30 40 62H660q-20-32 40-62z"/>`+Array.from({length:34},(_,i)=>{const r=i<13?0:i<23?1:i<30?2:3,n=[0,13,23,30][r];return `<ellipse cx="${965+(i-n)*21+r*32}" cy="${822-r*22}" rx="15" ry="12" fill="${i%2?"#b7ab8d":"#a39678"}"/>`}).join("")+"</g>",
+  family:o=>wall("#101b21","#0d171c",560)+`<path fill="#273b46" d="M430 90h740v290H430z"/><path stroke="#101b21" stroke-width="10" d="M800 90v290"/>`+[390,530,670,1070,1210].map((x,i)=>bust(x,560,1.15+(i%2)*.08)).join("")+(o.father?man(960,700,1.35):o.her===0?"":bust(940,560,1.25))+(o.her===0?"":bust(805,565,1.2,true))+(o.husband?man(640,720,1.2):"")+`<path fill="#1a272e" d="M280 550h1040l70 90H210z"/><path fill="#0b1317" d="M210 640h1180v34H210z"/>`+[380,500,630,760,890,1020,1150,1250].map((x,i)=>plate(x,580+(i%2)*30,46)+(i%3?`<path fill="#6d7d85" d="M${x-24} ${578+(i%2)*30}q24-34 48 0z"/>`:"")).join(""),
+  hospital:o=>wall(o.dark?"#070c10":"#16232a",o.dark?"#0a1115":"#1d2d35",650)+(o.dark?"":`<path fill="#33454f" d="M980 150h170v120H980z"/><path fill="#ffe25a" d="M990 160h150v100H990z"/><path fill="#15363a" d="M1045 185h40v55h-40zM1052 172h26v10h-26z"/>`)+`<path stroke="#6b7f89" stroke-width="6" d="M560 220v480"/><path fill="#cfe3ec" opacity=".7" d="M540 230h40v80h-40z"/><path fill="${o.dark?"#24323b":"#9fb0b8"}" d="M600 600h520v30H600zM610 630h14v110h-14zM1096 630h14v110h-14zM600 480h16v130h-16z"/><path fill="${o.dark?"#5b6b74":"#dfe8ec"}" d="M700 600q30-70 130-66 170-10 280 66z"/><ellipse cx="665" cy="560" rx="28" ry="24" fill="${W}"/><path fill="#51616b" d="M632 586q-4-54 34-54 18 0 24 12-26 4-30 42z"/>`+(o.dark?`<path fill="${D}" stroke="${RIM}" stroke-width="2" d="M780 780q40-60 110-50t150 50z"/>`:man(1180,760,1.2)),
+  fountain:o=>wall("#c5d7de","#9fb5be",560)+`<circle cx="1000" cy="130" r="58" fill="#fff"/><path fill="#7b919b" d="M560 520h480l-40 60H600zM780 380h40v140h-40z"/>`+[90,250,400,1200,1350,1500].map((x,i)=>man(x,840-(i%2)*30,1.45)).join("")+`<path fill="#51616b" d="M600 700h400v18H600zM630 718h14v90h-14zM956 718h14v90h-14z"/>`+bust(800,700,1.4,true)+`<path fill="${W}" d="M715 698h170l10 60h-60v60h-20v-60h-30v60h-20v-60h-60z"/>`+(o.bird?`<path fill="#3c5a41" d="M900 696q-6-18 14-24 26-6 40 14l26 6-28 6q-26 10-52-2z"/><circle cx="911" cy="680" r="3" fill="#fff"/>`:`<circle cx="878" cy="690" r="12" fill="#dfe8ec"/>`),
+  ad:()=>`<path fill="#8fe0cf" d="M0 0h1600v900H0z"/><g>`+Array.from({length:12},(_,i)=>`<path fill="#ffe25a" d="M800 480L2200 380V580z" transform="rotate(${i*30} 800 480)"/>`).join("")+`<animateTransform attributeName="transform" type="rotate" from="0 800 480" to="360 800 480" dur="60s" repeatCount="indefinite"/></g><circle cx="800" cy="480" r="330" fill="#fff"/><path fill="#15363a" d="M690 250h140v46H690z"/><path fill="#2a9d8f" d="M670 300h180v350H670z"/><path fill="#fff" d="M670 390h180v150H670z"/><text x="760" y="485" text-anchor="middle" font-size="52" font-weight="700" fill="#15363a" font-family="sans-serif">安宁片</text>`+orange(950,590,58),
+  eye:o=>`<path fill="#020303" d="M0 0h1600v900H0z"/><g class="${o.i?"":"dolly"}"><path fill="#dfe6e8" d="M400 0h800q70 330-10 640-60 200-250 300H660Q470 840 410 640 330 330 400 0z"/><path fill="#b9c6cb" d="M400 0q-70 330 10 640 60 200 250 300h60Q500 820 450 600 400 330 440 0zM1200 0q70 330-10 640-60 200-250 300h-60q220-120 270-340Q1200 330 1160 0z"/>
+    <path fill="none" stroke="#a9b8be" stroke-width="9" stroke-linecap="round" d="M770 560q-22 110-34 150 14 26 44 18M830 560q22 110 34 150-14 26-44 18"/><path fill="#2a363c" d="M360 176h880v52H360z"/><path fill="#7f929b" d="M360 184h880v5H360zM360 215h880v5H360z"/>${[470,620,800,980,1130].map((x,i)=>`<circle cx="${x}" cy="202" r="17" fill="#c5d2d7" stroke="#2a363c" stroke-width="4"/><path fill="none" stroke="#56666e" stroke-width="6" d="M${x} 186Q${x+(i-2)*30} 90 ${x+(i-2)*70} 0"/>`).join("")}
+    ${eyeball(615,455,o.i||0,true)}${eyeball(985,455,o.i||0,false)}</g>`,
+  show:()=>`<path fill="#0b1317" d="M0 0h1600v900H0z"/><path fill="#22343d" d="M0 0h330v640H0zM1270 0h330v640h-330z"/><path stroke="#16232a" stroke-width="16" d="M70 0v640M150 0v640M230 0v640M1370 0v640M1450 0v640M1530 0v640"/><path fill="#eef3f4" opacity=".16" d="M700 0h200l200 660H500z"/><path fill="#1a272e" d="M250 620h1100v60H250z"/>`+woman(760,640,1.25,false)+man(920,640,1.25)+[150,330,510,690,870,1050,1230,1410].map((x,i)=>bust(x,930+(i%2)*18,1.6)).join(""),
+  room:()=>wall("#0d181e","#101d24",680)+`<path fill="#1f3440" d="M640 150h280v300H640z"/><path stroke="#0d181e" stroke-width="9" d="M780 150v300"/><path fill="#6b7f89" d="M620 450h320v14H620z"/><path fill="#57815d" d="M860 420q-44-34-34-82 38 20 36 70 0-66 44-88 10 56-34 100z"/><path fill="#8a7a5c" d="M836 414h58l-8 38h-42z"/><path fill="#1a272e" d="M850 640h330v18h-20v130h-14V658H880v130h-14V658h-16z"/><path fill="${W}" d="M960 622l96-6 8 20-106 5z"/><path stroke="#6b7f89" stroke-width="3" d="M974 628l64-4"/>`+woman(720,800,1.25,false),
+  summer:o=>{const L=o.lap||1,k={1:0,2:1,4:2,6:3,7:4}[L],[sky,far,ground,ink,sun]=[["#f7f3e3","#e3dcc2","#d9cfae","#5e553f",180],["#f8eccb","#e0d0a4","#d1bf8e","#5a4d36",215],["#f3d79b","#d0b176","#bd9d64","#4e3f2b",262],["#dfa766","#b17f4e","#99703f","#3d2e20",318],["#7c6a63","#5b4d49","#5a4b3d","#241c17",372]][k];
+    return `<path fill="${sky}" d="M0 0h1600v900H0z"/><circle cx="1010" cy="${sun}" r="${58+k*6}" fill="${k<4?"#fffdf2":"#c9a98a"}"/><path fill="${far}" d="M0 400q160-90 330-40 190-90 380-10 210-80 400 0 230-70 490 20v80H0z"/><path fill="${ink}" opacity=".5" d="M0 412h1600v52H0z"/><path fill="${ink}" opacity=".75" d="M0 400h1600v14H0z"/>
+    <path fill="${ground}" d="M0 462h1600v438H0z"/>${Array.from({length:L},(_,i)=>`<ellipse cx="800" cy="592" rx="${560-i*17}" ry="${112-i*7}" fill="none" stroke="${ink}" stroke-width="4" stroke-dasharray="26 5" opacity="${.22+i*.07}"/>`).join("")}
+    ${L<7?`<g class="ride"><g class="dust" fill="${sky}" opacity=".75"><circle cx="640" cy="668" r="${22+k*7}"/><circle cx="584" cy="650" r="${30+k*8}"/><circle cx="520" cy="664" r="${20+k*9}"/></g><ellipse cx="800" cy="686" rx="140" ry="13" fill="${ink}" opacity=".3"/><ellipse cx="1098" cy="688" rx="130" ry="13" fill="${ink}" opacity=".3"/>
+      <path fill="none" stroke="#7a6843" stroke-width="6" d="M905 ${548+k*16}Q960 ${596-k*12} 1012 598"/><g transform="translate(800 684) scale(1.02)">${dogRun(k)}</g>
+      <g transform="translate(1100 684) scale(1.25)" fill="${ink}"><circle cx="-58" cy="-34" r="34"/><circle cx="66" cy="-34" r="34"/><circle cx="-58" cy="-34" r="17" fill="${ground}"/><circle cx="66" cy="-34" r="17" fill="${ground}"/><path d="M-84-74h72l18 16 26-34h20l34 54-10 6-28-40-24 40h-62l-14-26h-34z"/><path d="M-48-76q-10-84 26-104 34-2 40 34l34 34-8 11-42-24-4 48 28 40-14 10-40-44z"/><circle cx="-4" cy="-202" r="22"/><path d="M-28-206q4-26 28-24 18 2 20 18l18 5-2 6z"/></g></g>`
+    :`<path fill="none" stroke="#a58f62" stroke-width="7" stroke-linecap="round" d="M770 668q50-26 80 2t84-6 60 10"/>`}
+    <path fill="${ink}" opacity=".28" d="M566 760l${-60-k*50} ${40+k*24}h70l${70+k*20} -${40+k*24}z"/>${girlBack(590,784,.92)}
+    <path fill="${ink}" d="M432 130h46v770h-46zM1122 130h46v770h-46zM400 150h800v34H400z"/><path fill="${ink}" d="M380 118h840l-26 36H406z"/>`},
+  bowl:o=>{const n=o.n||0;return `<path fill="#17130d" d="M0 0h1600v900H0z"/>${[470,800,1130].map((x,i)=>`<circle cx="${x}" cy="${190-(i%2)*24}" r="210" fill="url(#fire)"/><path stroke="#5a4a30" stroke-width="3" d="M${x} 0v${160-(i%2)*24}"/><ellipse cx="${x}" cy="${190-(i%2)*24}" rx="25" ry="31" fill="#f2c878"/>`).join("")}
+    ${[300,455,610,990,1145,1300].map((x,i)=>`${bust(x,430,1.12)}<path fill="#8d7d5c" d="M${x-22} ${372+(i%2)*14}h44q-4 26-22 26t-22-26z"/>`).join("")}<path fill="#33291b" d="M0 408h1600v492H0z"/><path fill="#46392a" d="M0 408h1600v12H0z"/>
+    <path fill="#e8dfc6" d="M500 540q20 260 220 290h160q200-30 220-290z"/><path fill="#cabf9f" d="M1100 540q-20 260-220 290h-60q170-60 200-290z"/><ellipse cx="800" cy="540" rx="300" ry="112" fill="#e8dfc6"/><ellipse cx="800" cy="548" rx="270" ry="94" fill="#4a3a24"/><ellipse cx="800" cy="556" rx="252" ry="82" fill="#5d4a2d"/>
+    <g fill="#74905a"><path d="M${632} 540l22-8 8 10-20 8zM940 590l24-4 4 10-24 4zM980 536l18 6-8 10-16-6zM676 602l22 4-6 9-20-4z"/></g>
+    ${n?`<g class="surface" opacity="${[0,.3,.6,1][n]}"><g fill="none" stroke="#a48a5c" stroke-width="2" opacity=".6"><ellipse cx="800" cy="556" rx="120" ry="38"/><ellipse cx="800" cy="556" rx="176" ry="57"/></g>${[748,852].map(x=>`<ellipse cx="${x}" cy="556" rx="34" ry="19" fill="#f2c878" opacity=".2"/><path fill="#fbeecb" d="M${x-22} 557q22-23 44 0-22 17-44 0z"/><ellipse cx="${x}" cy="555" rx="9" ry="9.500" fill="#17130d"/><circle cx="${x+3}" cy="551" r="2.800" fill="#fff"/>`).join("")}</g>`:""}
+    <path fill="#e3c9a6" d="M486 610q-34 10-30 60 8 60 62 82 26-8 10-44-26-50-24-92zM1114 610q34 10 30 60-8 60-62 82-26-8-10-44 26-50 24-92z"/><g fill="none" stroke="#e8dfc6" stroke-width="7" stroke-linecap="round" opacity="${.32-n*.09}"><path d="M700 470q-30-44 0-88t0-70M800 456q-30-44 0-88t0-70M900 470q-30-44 0-88t0-70"/></g>`},
+  sister:o=>wall("#0d181e","#101d24",560)+`<path fill="#1f3440" d="M690 196h220v364H690z"/><path fill="none" stroke="#33454f" stroke-width="10" d="M690 560V196h220v364"/><circle cx="800" cy="400" r="420" fill="url(#lamp)"/>${o.dog?`<g class="appear"><circle cx="800" cy="450" r="150" fill="#fff" opacity=".12"/><g transform="translate(800 592) scale(.98)">${dogSit}</g></g>`:""}`+bust(590,606,1.75,true)+`<g transform="translate(1010 606) scale(1.75)"><path fill="#7f949f" d="M-62 0Q-62-74-18-84H18Q62-74 62 0z"/><ellipse cy="-114" rx="23" ry="29" fill="#b4c3ca"/><circle cx="20" cy="-146" r="14" fill="#26343b"/><path fill="#26343b" d="M-26-112q-4-36 26-36t28 34l-3 22q-6-30-16-38-16 8-26 2-6 6-9 16z"/></g><path fill="#22323b" d="M380 604h840l40 60H340z"/><path fill="#16232a" d="M340 664h920v26H340z"/><path fill="${W}" d="M664 626q40-16 92-4 14 8 0 14-50 8-92 4z"/><path fill="#b4c3ca" d="M936 626q-40-16-92-4-14 8 0 14 50 8 92 4z"/>`,
+  doctor:()=>`<path fill="#241509" d="M0 0h1600v900H0z"/><circle cx="1000" cy="330" r="600" fill="url(#fire)"/><path fill="#3a2412" d="M0 700h1600v200H0zM420 70h760v24H420zM420 210h760v18H420z"/>`+Array.from({length:30},(_,i)=>`<path fill="${["#6e4621","#8a5c2c","#533316"][i%3]}" d="M${430+i*25} ${94+(i*13)%40}h20v${116-(i*13)%40}h-20z"/>`).join("")+`<path fill="#4b2e16" d="M880 430q0-60 60-60h120q60 0 60 60v300H880zM480 430q0-60 60-60h120q60 0 60 60v300H480z"/>`+bust(600,600,1.35,true)+`<path fill="${W}" d="M516 598H684L698 690Q600 712 502 690z"/><path fill="#cfd9de" d="M560 700h26v72h-32zM614 700h26l6 72h-32z"/>`+lecter(1000,600,1.35,"plaidA",true),
+  supper:()=>`<path fill="#150c06" d="M0 0h1600v900H0z"/><circle cx="800" cy="400" r="640" fill="url(#fire)"/><path fill="#3a2412" d="M745 330h110v180H745z"/><path fill="none" stroke="#8a5c2c" stroke-width="6" d="M745 330h110v180H745z"/>`+bust(520,610,1.4,true)+lecter(1045,590,1.4,"plaidB")+`<path fill="#4b2e16" d="M240 590h1120l80 110H160z"/><path fill="#2a190c" d="M160 700h1280v50H160z"/>`+[700,900].map(x=>`<path fill="#f3e2c2" d="M${x-8} 480h16v140h-16z"/><path fill="#ffc46b" d="M${x} 440q18 26 0 40-18-14 0-40z"/>`).join("")+plate(560,640,90)+`<path stroke="#7a5a30" stroke-width="9" fill="none" d="M560 636v-84M560 590l-32-34M560 580l34-38"/>`+[[528,548],[560,530],[596,536],[508,572],[616,566],[576,556]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="14" fill="#f6efe0"/>`).join("")+plate(1040,640,80)+`<path fill="#5b3a26" d="M990 636q14-46 56-40 44 4 46 40z"/>`,
+  descent:()=>`<path fill="#07090a" d="M0 0h1600v900H0z"/><g class="descend">${SC.supper()}
+    <path fill="#5a3b1c" d="M0 900h1600v26H0z"/><path fill="#0c0805" d="M0 926h1600v1774H0z"/><path stroke="#24170c" stroke-width="10" d="M0 960h1600M0 1010h1600"/>
+    ${spiral()}
+    <g transform="translate(0 2700)"><path fill="#a9bcc4" d="M0 0h1600v900H0z"/><path stroke="#90a5ae" stroke-width="3" d="${Array.from({length:20},(_,i)=>`M${i*84} 0v640`).join("")}${Array.from({length:8},(_,i)=>`M0 ${i*84}h1600`).join("")}"/><path fill="#8298a1" d="M0 640h1600v260H0z"/><path fill="#fff" d="M600 150h400v16H600z"/><path fill="#fff" opacity=".28" d="M600 166h400l200 474H400z"/>
+    <path fill="#44565f" d="M620 215h360v10H620z"/>${[150,128,104,84,66,50].map((h,i)=>`<path fill="#26343b" d="M${650+i*58} 225h12v44h-12z"/><path fill="#e8f1f4" d="M${648+i*58} 269h17v${h-30}q-2 22-17 30z"/>`).join("")}
+    <path fill="#dfe9ed" d="M560 520h480v24H560z"/><path fill="#60747d" d="M590 544h16v170h-16zM994 544h16v170h-16zM606 660h388v8H606z"/><path fill="#fff" d="M590 508h420l14 66q-30 12-54 0t-54 0-54 0-54 0-54 0-54 0-54 0-70-2z"/>
+    <path fill="#26343b" d="M448 210h84v7h-84zM487 217h6v22h-6z"/><path fill="#1d2930" d="M490 238q-46 14-56 40l-8 170h128l-8-170q-10-26-56-40z"/><path fill="#eef3f4" d="M476 246h28l-14 44z"/><path fill="#5b6f7a" d="M486 252h8l5 66-9 12-9-12z"/>
+    <path fill="#eaf6fa" opacity=".55" stroke="#fff" stroke-width="3" d="M1100 230q-44 16-52 50l-10 240h124l-10-240q-8-34-52-50z"/>
+    <path fill="#141d22" d="M440 700q2-30 26-26 24 18 52 18 10 2 8 14h-86zM540 706q2-30 26-26 24 18 52 18 10 2 8 14h-86z"/>
+    <ellipse cx="800" cy="705" rx="44" ry="11" fill="#3a4a52"/><path stroke="#8298a1" stroke-width="4" d="M772 703h56M780 709h40"/>
+    <g class="buzz"><path fill="#141d22" d="M1062 676h92v36h-92z"/><path fill="#cfe3ec" d="M1070 681h76v26h-76z"/><text x="1108" y="701" font-size="20" text-anchor="middle" fill="#141d22" font-family="sans-serif">社长</text></g></g></g>`,
+};
+let curScene="";
+function scene(name,o={}){const k=name+JSON.stringify(o);if(k===curScene)return;curScene=k;
+  $("stage").innerHTML=`<svg class="fadein" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${defs}${SC[name](o)}</svg>`}
+
+/* ───────── 冰箱里的八样东西 ───────── */
+const wrap=s=>`<svg viewBox="0 0 100 100" aria-hidden="true">${s}</svg>`;
+const ENDS=[
+ ["bird","绣眼鸟",wrap(`<path fill="#3c5a41" d="M22 92Q30 40 78 12Q84 54 34 82z"/><path stroke="#a9c3a0" stroke-width="2" d="M20 96Q42 54 74 18"/>`),"你问的那句话，没有人回答。"],
+ ["plain","再平凡不过",wrap(`<path fill="none" stroke="#4c5f69" stroke-width="11" stroke-linecap="round" d="M10 78q20-34 40-12t38-22"/><circle cx="87" cy="42" r="2" fill="#fff"/>`),""],
+ ["pill","止痛",wrap(`<path fill="#15363a" d="M34 14h32v14H34z"/><path fill="#2a9d8f" d="M28 30h44v64H28z"/><path fill="#fff" d="M28 46h44v28H28z"/><text x="50" y="65" font-size="13" text-anchor="middle" fill="#15363a">安宁</text>`),""],
+ ["cured","激进治疗",wrap(orange(50,64,29)+`<circle cx="50" cy="64" r="17" fill="none" stroke="#15363a" stroke-width="2"/><path stroke="#15363a" stroke-width="3" d="M50 64V51M50 64l9 5"/>`),"全场起立，掌声很久没有停。"],
+ ["part","好聚好散",wrap(`<path fill="#fff" stroke="#8798a2" stroke-width="2" d="M22 34l54-6 6 56-56 8z"/><path stroke="#8798a2" stroke-width="3" d="M32 48l36-4M34 60l34-4M36 72l18-2"/>`),"预约单上，是你自己的字。"],
+ ["two","两双筷子",wrap(`<path stroke="#6b4a2a" stroke-width="5" stroke-linecap="round" d="M24 10l8 82M36 10l2 82"/><path stroke="#3b5661" stroke-width="5" stroke-linecap="round" d="M64 10l-2 82M76 10l-8 82"/>`),"病没有好。但有人知道了。"],
+ ["dog","那只白狗",wrap(`<path fill="none" stroke="#8d7a52" stroke-width="8" stroke-linecap="round" d="M14 82c30-60 62 24 44-22S28 34 48 22s34 8 38 26"/><path stroke="#8d7a52" stroke-width="3" d="M86 48l-5 12M87 48l3 13"/>`),"有些事，要两个人一起记得，才放得下。"],
+ ["guest","晚餐邀请",wrap(`<path fill="#f3e2c2" d="M12 36h76v54H12z"/><path fill="none" stroke="#8a5c2c" stroke-width="3" d="M12 36l38 30 38-30M12 36h76v54H12z"/><circle cx="50" cy="66" r="8" fill="#6e2f4a"/>`),"你没有问，主菜是什么。"],
+];
+let got=store.get("ends",[]),fresh=null;
+function drawFridge(){$("inside").innerHTML=ENDS.map(e=>got.includes(e[0])?`<button class="cell ${fresh===e[0]?"new":""}" data-end="${e[0]}" aria-label="重看：${e[1]}" title="重看：${e[1]}">${e[2]}</button>`:`<div class="cell" role="img" aria-label="空的"></div>`).join("")}
+const HOW={bird:"一直说不清楚，一路硬扛到医院",plain:"每次都让步，家宴上自己吃了那块肉",pill:"在医院说“我没事，就是睡不好”",cured:"《止痛》里点五次“再来一片”，再点红框",part:"把话说清楚，家宴前选“我们谈谈吧”",two:"总是先体谅他，再说自己的害怕",dog:"问父亲那只狗的事，再打给姐姐",guest:"家宴前，答应去看医生"};
+function showList(on){$("list").hidden=!on;$("intro").hidden=on;if(!on)return;
+  $("list").innerHTML=ENDS.map(e=>`<button data-end="${e[0]}"><b>${e[1]}</b>${got.includes(e[0])?"<i>看过了</i>":""}<span>${HOW[e[0]]}</span></button>`).join("")+`<button class="back">不看了，自己玩</button>`}
+function unlock(k){fresh=k;if(!got.includes(k)){got.push(k);store.set("ends",got)}}
+
+/* ───────── 引擎 ───────── */
+let run=0,S,waiting=null,ff=false,seen=new Set(store.get("seen",[]));
+const never=new Promise(()=>{});
+const guard=(r,v)=>r===run?v:never;
+const HOT={
+ f1:"冰箱最里面有一包没写日期的肉。你想起梦里的仓库：长竹竿，草帘子，怎么走都找不到出口。",
+ f2:"刀刃上缺了一小块。做梦的前一天早上，他在催，你切到了手。后来梦里的血泊映出一张脸，你认得，又不认得。",
+ f3:"狗。你很久没有想起那个夏天了。它是白色的，块头比你还大。",
+ f4:"一碗凉透的汤饭。你想不起是什么时候盛的，却记得那股味道，放多少紫苏也盖不住。",
+ orange:"咔哒。橙子里好像有什么东西，上了一圈发条。"};
+function addP(html,cls=""){const T=$("text");[...T.children].forEach(p=>p.classList.add("old"));const p=document.createElement("p");p.className=cls;p.innerHTML=html;T.append(p);$("panel").scrollTop=1e6}
+function touch(k){if(S.hot.has(k))return;S.hot.add(k);if(k==="orange")tick();else{S.frag++;tone(196,0,1.6,"sine",.12)}addP(HOT[k],"aside")}
+const clear=()=>{$("text").innerHTML="";$("choices").innerHTML=""};
+async function say(...lines){const r=run;for(const l of lines){if(!l)continue;await guard(r);if(r!==run)return never;
+  addP(l);const old=seen.has(l);seen.add(l);if(ff&&old)continue;ff=false;
+  $("nav").hidden=false;$("ff").hidden=!old;await new Promise(f=>waiting=f);if(r!==run)return never}}
+function ask(opts){ff=false;const r=run;store.set("seen",[...seen]);$("nav").hidden=true;const C=$("choices");C.innerHTML="";
+  return new Promise(res=>{opts.filter(Boolean).forEach(([t,k,cls],i)=>{const b=document.createElement("button");b.textContent=t;b.className=cls||"";b.style.animationDelay=i*.09+"s";
+    b.onclick=e=>{e.stopPropagation();if(r!==run)return;C.innerHTML="";clear();res(k)};C.append(b)});$("panel").scrollTop=1e6})}
+function pause(ms){const r=run;$("nav").hidden=true;return new Promise(f=>setTimeout(()=>{if(r===run)f()},ms))}
+function advance(){if(waiting){const f=waiting;waiting=null;f()}}
+async function flash(face){const F=$("flash"),fr=face?[`<ellipse cx="50" cy="50" rx="24" ry="32" fill="#8fa3ad"/><path fill="#000" d="M36 46h9v4h-9zM55 46h9v4h-9zM42 68h16v3H42z"/>`]:[
+  `<path fill="#6d8a72" d="M10 70Q30 20 92 18Q74 34 80 40Q62 44 64 52Q44 54 44 62Q26 62 10 70z"/>`,
+  `<path stroke="#6d8a72" stroke-width="2.4" fill="none" d="M8 95Q16 50 10 30M22 95Q24 40 36 24M38 95Q38 60 30 44M52 95Q56 40 50 20M66 95Q62 50 76 30M80 95Q82 60 92 42"/>`,
+  `<path fill="#cfd9de" d="M34 95V62Q22 50 24 40q8 0 14 12V20q6-6 9 0v24-30q6-6 9 0v30-26q6-6 9 0v30-18q6-5 8 1v34q0 16-10 24v10z"/>`];
+  F.hidden=false;for(const s of fr){F.innerHTML=wrap(s);await pause(850)}F.hidden=true}
+async function finish(k){unlock(k);const e=ENDS.find(x=>x[0]===k),r=run;$("nav").hidden=true;music("");
+  const E=$("end");E.innerHTML=`${e[2]}<h2>${e[1]}</h2><p>${e[3]}</p><button>关上冰箱门</button><button>看别的结局</button>`;E.hidden=false;const [b1,b2]=E.querySelectorAll("button");b1.onclick=toTitle;b2.onclick=()=>{toTitle();showList(true);$("title").scrollIntoView()};E.querySelector("button").focus();return never}
+function toTitle(){run++;waiting=null;ff=false;music("");document.body.className="";["end","flash","game","home"].forEach(i=>$(i).hidden=true);$("title").hidden=false;curScene="";showList(false);
+  drawFridge();$("fridge").classList.toggle("open",!!fresh);store.set("seen",[...seen])}
+function begin(key){audio();run++;fresh=null;S={line:0,body:5,heard:0,clear:0,care:0,frag:0,hot:new Set()};$("title").hidden=true;$("game").hidden=false;$("home").hidden=false;clear();const j=JUMP[key||window.jump||location.hash.slice(1)];window.jump="";(j||story)()}
+
+/* ───────── 故事 ───────── */
+const A=()=>S.line++,B=()=>S.body--,C=()=>S.clear++,K=()=>S.care++;
+async function story(){
+  let k; music("hum");scene("kitchen");
+  await say("凌晨四点。","你不记得自己是怎么走到厨房的。脚底很凉，冰箱的光也很凉。","身后有人。","“你站在那里做什么？”");
+  k=await ask([["“没什么。”","a"],["“我做了一个梦。”","b"],["“我梦见一间挂满肉的仓库。我很害怕。”","c"],["“吵醒你了吧。你先睡，晚上我想跟你说件事。”","d"]]);
+  if(k==="a"){A();await say("“没什么就回去睡。”","你跟着他回了房间，睁着眼，等到天亮。")}
+  if(k==="b"){B();await say("“梦？你看看这都几点了。”","他没有问是什么梦。")}
+  if(k==="c"){C();await say("“……你最近是不是太累了。”","他说话的时候看着钟。再过三个小时，他要去见客户。")}
+  if(k==="d"){K();await say("“嗯。”他揉了揉眼睛，“什么事啊？”","没等你回答，他已经转身进了卧室。但他听见了。")}
+  clear();scene("kitchen",{full:1});
+  await say("天亮以后，你把冰箱里的肉一袋一袋装进垃圾袋。牛腱，五花肉，妈妈寄来的鳗鱼。","“你疯了吗？知道这些值多少钱吗？”","他抓住你的手腕。这时手机响了，他对着电话连声道歉，撞上门走了。");
+
+  clear();scene("dinner");
+  await say("晚上十一点多，他回来了。桌上是米饭、生菜、泡菜和海带汤。","他的领带还没解。“至少煎个鸡蛋吧。我连午饭都没好好吃。”");
+  k=await ask([["“好，我明天去买。”","a"],["“鸡蛋也扔了。”","b"],["“我不能再碰那些东西了，看见就喘不上气。”","c"],["“你今天很累吧。先坐下，我给你热汤。”","d"]]);
+  const calm=k==="d";
+  if(k==="a"){A();await say("“肉也买点。”他坐下来，吃得很快。")}
+  if(k==="b"){B();await say("“什么？”","“牛奶也不会送来了。”")}
+  if(k==="c"){C();await say("“就因为一个梦？”他笑了一声，笑得不太好听。")}
+  if(calm){K();await say("他愣了一下，坐下了，手机扣在桌上。","汤的热气升起来。有一会儿，谁都没说话。")}
+  await say("“所以，从今以后家里都不吃肉了？”");
+  k=await ask([["“你想吃的话，我还是给你做。”","a"],["低头喝汤，不回答。","b"],["“你吃你的，冰箱分你一层，我自己不吃。我夜里睡不着，我有点怕。”","c"],["“我知道这对你不公平。给我一点时间。”","d"]]);
+  if(k==="a"){A();await say("“这还差不多。”","你闻了闻自己的手。洗过很多遍了。")}
+  if(k==="b"){B();await say("他等了几秒，也低下头去。屋子里只剩下嚼泡菜的声音。")}
+  if(k==="c"){C();if(S.care>=1){S.heard++;await say("他放下筷子，看着你。“……怕什么？”","你说不清楚。他等了一会儿。","“那就一人一层吧。”")}else await say("“一人一层？像什么样子。”","他的眼睛没有离开手机。“怕”那个字，他大概没有听到。")}
+  if(k==="d"){K();await say("“多久？”","“我不知道。”","他没再说话，把剩下的饭吃完了。")}
+
+  clear();scene("car");
+  await say("公司聚餐。社长第一次让他这一级的人带太太去。","“今天一定要好好表现。”他把方向盘握得很紧。");
+  k=await ask([["“好。”","a"],["看着窗外，不说话。","b"],["“我不吃肉，到了那里也不会吃。先跟你说一声。”","c"],["“你就说是医生让我戒的吧。我不想吃，也不想让你难堪。”","d"]]);
+  let cover=false;
+  if(k==="a"){A();await say("他松了口气。你把口红又涂了一遍。")}
+  if(k==="b"){B();await say("他也没有再说。他一向觉得，话少是你的优点。")}
+  if(k==="c"){C();await say("“你就不能忍一个晚上？”","他踩了一脚油门。")}
+  if(k==="d"){K();if(S.heard||S.care>=2){S.heard++;cover=true;await say("等灯的时候，他转过头看了你一眼。","“……行。我来说。”")}else await say("“到时候再说吧。”他把广播的音量调大了。")}
+  clear();scene("banquet");
+  await say("圆桌，十个人。第一道菜是荡平菜，拌着牛肉。","服务生的汤匙停在你的盘子上方。所有人都在等。");
+  k=await ask([["把盘子递过去，吃掉。","a"],["“我，不吃肉。”","b"],["“我吃了会难受。大家请用，不用管我。”","c"]]);
+  if(k==="a"){A();await say("你嚼得很慢。没有人看你。","这是今晚最顺利的一刻。")}
+  else{if(k==="c")C();else B();if(cover)await say("“医生让她戒的。”他抢在前面开了口，声音有点大。","大家哦了一声，话题就过去了。");
+    else await say("“哎呀，原来是素食主义者。”","有人说起五千年前的木乃伊，有人说什么都吃才叫健康。大家都笑了，他也跟着笑。")}
+  clear();scene("banquet",{fruit:1});
+  await say("最后上的是水果。你面前有一块苹果，一瓣橙子。","这是整晚你唯一能放心吃的东西。");
+
+  clear();scene("night");
+  await say("又是凌晨。你已经很久没有完整地睡过一觉了。","刚合上眼，它们又来了。");
+  await flash();
+  await say("“又不睡？”他站在卧室门口，头发压得乱七八糟，“这到底是为什么？”");
+  k=await ask([["“我没事，就是睡不好。”","a"],["“我做了一个梦。”","b"],["“我一闭眼就看见血。我怕自己快要不是自己了。”","c"],["“你明天还要上班。能不能就坐五分钟？”","d"]]);
+  if(k==="a"){A();await say("“没事就好。”","门关上了。")}
+  if(k==="b"){B();await say("“又是梦。”","他还是没有问是什么梦。")}
+  if(k==="c"){C();await say("他站在那里，像在等你说完，又像在等你说算了。","“……明天再说吧。”")}
+  if(k==="d"){K();await say("他看了看钟，坐下了。离你有一把椅子那么远。");
+    k=await ask([["“我梦见自己在吃生肉。我怕的是我自己。”","c"],["“算了，没什么。”","a"],["“谢谢你坐在这儿。”","d"]]);
+    if(k==="c"){C();S.heard++;await say("他没有笑。过了很久，他说：","“我还以为，你是在跟我赌气。”")}
+    if(k==="a"){A();await say("“那我睡了。”椅子被推回原位。")}
+    if(k==="d"){K();S.heard++;await say("五分钟过去了。他又多坐了一会儿。")}}
+
+  clear();scene("phone");
+  await say("他给你娘家打了电话。没过几天，父亲打来了。","“你闹什么？就算你不吃，你丈夫怎么办？”","“你从小就听话，让<button class=\"word\" data-hot=\"f3\">狗</button>咬了都没哭一声。现在倒学会气人了？”");
+  k=await ask([["“爸，对不起。”","a"],["把听筒放在桌上，去关火。","b"],["“我没有闹。我只是不吃肉。”","c"],["“爸，别为难他。这是我自己的事。”","d"],["“……爸，那只狗，后来怎么样了？”","e"]]);
+  if(k==="a"){A();await say("“知道错了就好。”","你不知道自己错在哪里，但电话挂得很快。")}
+  if(k==="b"){B();await say("汤锅早就开了。你走开以后，听筒还响了很久。")}
+  if(k==="c"){C();await say("“你还敢顶嘴？”","在你的记忆里，这是你第一次顶嘴。")}
+  if(k==="d"){K();await say("电话那头静了一下。","坐在旁边的他，也静了一下。")}
+  if(k==="e"){S.frag++;engine(.08);await say("“什么狗？”他顿了一下，“都多少年的事了，提它干什么。”","电话挂了。可是你想起来了。它是白色的，块头比你还大。")}
+
+  clear();scene("potato");
+  await say("星期天，全家要去姐姐的新家吃饭。没有人明说，但你知道那天要做什么。","你坐在地上削土豆，已经削了三十多个。他开门，看看你，又看看土豆。",
+    "“星期天……你打算怎么办？”");
+  const dog=S.frag>=1;
+  if(dog)await say("你最近总想起小时候。大门口，那个夏天，一碗汤饭。姐姐那时候也在家。");
+  await say("“要不，先去看看医生？”他说，“同事介绍了一位，姓 H。听说很会听人说话。”");
+  k=await ask([["“去吧。该去还是要去。”","family"],S.clear>=2&&S.heard<2&&S.body>=2&&["“我们谈谈吧。”","part"],dog&&["给姐姐打电话，说说那只狗。","dog"],["“好，我去看医生。”","guest"]]);
+  if(k==="part")return endPart(); if(k==="dog")return endDog(); if(k==="guest")return endGuest();
+  return family();
+}
+
+async function family(){
+  let k;clear();scene("family");
+  await say("姐姐家在十七楼，采光很好。桌上摆满了菜，还有你从小爱吃的牡蛎。","妈妈夹起一块糖醋肉，送到你嘴边。“来，张嘴。”","她的手在抖。");
+  k=await ask([["张开嘴，吃掉。","a"],["“我不吃。”","b"],["“妈，我吃下去会吐。我不是在跟你们赌气。”","c"],["“妈，您手都酸了，先放下吧。”","d"]]);
+  if(k==="a"){if(S.line>=3)return endPlain();await say("你张开了嘴，但是咽不下去。","肉掉在白色的桌布上，所有人都看见了。")}
+  if(k==="b")await say("筷子停在半空。没有人说话。");
+  if(k==="c"){C();await say("“那也得吃啊。看你瘦成什么样了。”")}
+  if(k==="d"){K();await say("她没有放下。“你吃了，妈就放下。”")}
+  scene("family",{father:1});
+  await say("父亲站起来，绕过桌子。“听爸的话，这都是为了你好。”","“爸，我不吃肉。”");
+  clink();
+  await say("你的半边脸烫了起来。","“抓住她的胳膊！”父亲喊，“小郑，你也动手！”");
+  clear();scene("family",{father:1,husband:1});addP("他站了起来。");
+  await pause(6500);
+  if(S.heard>=2&&S.care>=2)return endTwo();
+  await say("他朝你走了过来。","有人抓住你的胳膊。有什么东西抵在你的嘴唇上。你咬紧牙，因为一开口，它就会进来。","你听见一声尖叫，过了一会儿才明白，那是你自己的声音。");
+  clear();scene("black");music("");await pause(1200);clink();await pause(1800);
+  return hospital();
+}
+
+async function hospital(){
+  let k;clear();scene("hospital");music("hum");
+  await say("白色的天花板。左手腕缠着绷带。","妈妈端来一杯黑色的东西，说是中药。你闻得出来，不是。","墙上的电视反复放着同一支广告：“睡不着？吃不下？安宁片！”","医生翻着病历，没有抬头。“还疼吗？”");
+  k=await ask([["“我没事，就是睡不好。”","a"],["“手腕不疼。疼的是别的地方。”","c"],["不回答。","b"]]);
+  if(k==="a"){await say("“那给你开点药。”他写得很快。","所有人都松了一口气。");return endPill()}
+  if(k==="c")await say("“哪里？”","你指了指胸口。他听了听，说心跳很正常。");
+  else await say("“病人情绪稳定。”他在病历上写。");
+  clear();scene("hospital",{dark:1});
+  await say("病房熄了灯。他蜷在陪护床上，已经睡着了。");
+  await ask([["睡觉。","x"]]);
+  await flash();return endBird();
+}
+
+async function endBird(){
+  clear();scene("fountain");music("");
+  await say("太阳很好。很热。","“从精神病区跑出来的吧？”","“这么年轻的女人……”","“她手里握着什么？”","你坐在长椅上，右手是攥着的，嘴唇上有什么东西干了。你不记得了。","他扒开人群走过来。“老婆，你这是在做什么？”");
+  await ask(Array.from({length:4},()=>["“……不可以这样吗？”","x"]));
+  scene("fountain",{bird:1});
+  await say("右手松开了。","一只暗绿色的小鸟，掉在长椅上。");
+  return finish("bird");
+}
+
+async function endPlain(){
+  clear();
+  await say("你嚼了，咽了下去。","又夹了一块。","“这就对了。”父亲坐了回去。妈妈在擦眼睛。姐姐给每个人都添了饭。","“你看，”他在桌子底下拍拍你的手，“这不是挺好的吗。”");
+  clear();scene("kitchen",{full:1});
+  await say("凌晨四点。","冰箱满了。牛腱，五花肉，鳗鱼，码得整整齐齐。","身后有人。","“你站在那里做什么？”");
+  await ask([["“没什么。”","x"]]);
+  scene("black");music("");
+  addP("他很满意。毕竟，她是个再平凡不过的女人。");
+  await pause(3800);clear();await pause(700);await flash(true);unlock("plain");toTitle();
+}
+
+async function endPill(){
+  let k,day,n=0;const r=run;clear();document.body.className="ad";scene("ad");music("ad");unlock("pill");
+  await say("睡不着？吃不下？老公不满意？","<b>安宁片！今天也做个好妻子！</b>");
+  tick();clear();addP("第 1 天。你一觉睡到天亮，什么也没梦见。");
+  await ask([["“真好。”","x"],["“我昨晚做梦了吗？”","x"],["“我想出去走走。”","x"],["吃一片。","x"]]);
+  tick();addP("第 9 天。早餐有汤，有饭，有鱼。他说你气色好多了。");
+  await ask([["“是吗。”","x"],["“这条鱼是我煎的？”","x"],["吃一片。","x"]]);
+  tick();addP("第 30 天。妈妈在电话里笑：“我就说嘛！”");
+  await ask([["“嗯。”","x"],["吃一片。","x"]]);
+  day=31;const ads=["安宁片！今天也做个好妻子！","今天也做个好妻子！","做个好妻子！","好妻子！","好妻子！好妻子！"];
+  for(;;){tick();clear();addP(`第 ${day} 天。`);addP(`<b>${ads[Math.min(n,4)]}</b>`);
+    k=await ask([["再来一片","x"],n>=5&&["要不要试试更激进的方法？【激进治疗】","r","radical"]]);
+    if(k==="r")return endCured();n++;day++}
+}
+
+async function endCured(){
+  const r=run;document.body.className="";clear();music("film");
+  const films=["银幕上，全家人在烤肉。每个人都在笑。","银幕上，丈夫尝了一口汤，满意地点头。","银幕上，一个女人说了一声“不”。你的胃猛地翻了上来。","全家人在烤肉。每个人都在笑。你的眼睛很干。"];
+  const c=$("choices");
+  for(let i=0;i<films.length;i++){scene("eye",{i});addP(films[i]);
+    if(!i){$("nav").hidden=true;const b=document.createElement("button");b.textContent="闭上眼睛";b.onclick=e=>{e.stopPropagation();ring();b.textContent="闭上眼睛（眼皮动不了）"};c.append(b)}
+    if(i===2)ring();await pause(4200)}
+  clear();music("");scene("show");
+  await say("灯亮了。这是验收的日子，全家坐在台下。","父亲走上台，递过来一块糖醋肉。“吃吧。”");
+  $("nav").hidden=true;
+  await new Promise(res=>{["“我不吃。”","“不。”","“我不想。”","“好的。”"].forEach(t=>{const b=document.createElement("button");b.textContent=t;
+    b.onclick=e=>{e.stopPropagation();if(r!==run)return;if(b.textContent==="“好的。”")return res();
+      ring();document.body.classList.remove("sick");void document.body.offsetWidth;document.body.classList.add("sick");b.disabled=true;
+      setTimeout(()=>{b.textContent="“好的。”";b.disabled=false;document.body.classList.remove("sick")},1300)};c.append(b)});$("panel").scrollTop=1e6});
+  clear();await say("你吃了。嚼得很好，咽得也很好。");
+  clap();await say("台下的人一个接一个站起来。","有人问你，现在感觉怎么样。","你笑了。“我全好了。”");
+  return finish("cured");
+}
+
+async function endPart(){
+  clear();scene("dinner",{knife:0});
+  await say("还是那张餐桌。你们第一次面对面坐着，中间没有手机，也没有电视。");
+  const o={a:["“你想要一个不用费心的人。我做不到了。”","他张了张嘴，没有否认。"],b:["“你也很累，我知道。”","他看着自己的手。“……我还以为你没看见。”"],c:["“星期天，我不去了。”","“那他们会怪我的。”他说。然后他自己也听见了这句话。"]};
+  while(Object.keys(o).length){const k=await ask(Object.entries(o).map(([k,v])=>[v[0],k]));await say(o[k][0],o[k][1]);delete o[k]}
+  await say("他沉默了很久。","“那我怎么跟公司的人说？”","你忽然觉得，胸口有什么东西松了一点。");
+  clear();scene("kitchen",{empty:1});
+  await say("分冰箱那天，他拿走了肉，你拿走了菜。妈妈后来又寄来的那条鳗鱼，谁都没有要。","冰箱空了，还在嗡嗡地响。","“那，走了。”","“嗯。你按时吃饭。”");
+  clear();scene("room");
+  await say("新租的房间很小。窗台上有一盆不知道名字的植物。","凌晨四点，你还是醒了。梦也还在。","没有人问你站在那里做什么。","桌上放着一张医院的预约单，星期三，上午十点。是你自己约的。");
+  return finish("part");
+}
+
+async function endTwo(){
+  scene("stand");music("");
+  await say("他的手抬起来，又放下了。","他没有去抓你的胳膊。他站到了你和父亲中间。","“爸。”他的声音很小，“她说了，不吃。”","没有人听清。他又说了一遍。","“她说了不吃。”");
+  clear();scene("lift");tone(988,0,1.2,"sine",.12);tone(784,.35,1.4,"sine",.12);
+  await say("他拉起你往外走，在玄关手忙脚乱地找鞋，怎么也凑不成一双。","进了电梯你才看见，他左脚穿的是姐夫的鞋。","你笑了一下。他也笑了，笑得很难看。","谁都没有先松手。");
+  clear();scene("split");music("hum");
+  await say("冰箱中间贴了一条歪歪扭扭的胶带。左边是他的，右边是你的。","鸡蛋回来了，在他那边。");
+  clear();scene("balcony");
+  await say("他还是吃他的五花肉，在阳台上烤，烤完开窗散味。","你先吃你的。桌上给他留着一双筷子。","你们一起去看了医生。医生说，要慢慢来。");
+  clear();scene("kitchen",{split:1});
+  await say("凌晨四点。","你又站在冰箱前。脚底很凉。","身后有人。","“你站在那里做什么？”");
+  clear();$("nav").hidden=true;await pause(1500);noise(0,.35,420,.35);await pause(900);
+  document.body.className="warm";scene("dawn");music("warm");
+  await say("是椅子被拉开的声音。","他开了灯，坐下来，打了个哈欠，头发压得乱七八糟。","“这次梦见什么了？”");
+  return finish("two");
+}
+
+async function endDog(){
+  const r=run;clear();music("");addP("电话响了三声。“英惠？”");await pause(2200);clear();scene("summer",{lap:1});music("cicada");engine(.12);
+  await say("九岁，夏天。你站在大门口，腿上缠着绷带。","父亲的摩托车从你面前开过去，后面拴着那只咬了你的白狗。");
+  await ask([["“你这该死的狗，居然敢咬我！”","x"]]);
+  for(const [lap,t,line] of [[2,"瞪着它。","它跟得上。它一直是条聪明的狗。"],[4,"看着它。","它的舌头垂了下来。车没有停。"],[6,"……","它经过你面前的时候，也在看你。"]]){scene("summer",{lap});engine(.12);await say(line);await ask([[t,"x"]])}
+  music("");scene("summer",{lap:7});await say("第七圈，你等了很久。","地上只剩下一圈一圈的车辙。");
+  clear();scene("bowl");
+  await say("那天晚上家里很热闹，邻居都来了。有人给你盛了一碗汤饭。","你吃了一口。不，你吃了一整碗。");
+  await ask([["“我不在乎。”","x"]]);scene("bowl",{n:1});addP("汤面晃了一下。");await ask([["“我不在乎……”","x"]]);scene("bowl",{n:2});addP("它的眼睛一直看着你。");await ask([["“我、我真的……不在乎。”","x"]]);
+  scene("bowl",{n:3});await pause(3000);
+  clear();scene("sister");
+  await say("姐姐连夜赶了过来。她没有带吃的。","“我做了一个梦。”你说。","这一次，你没有停在这里。");
+  await ask([["“梦里吃肉的那个人，是我。”","x"]]);
+  await say("你说了很久。仓库，血泊，大门口，那碗汤饭。","姐姐没有劝你，也没有说都过去了。","她把手放在桌子上，离你的手很近。");
+  scene("sister",{dog:1});await say("“那只狗，”她说，“我也记得。”");
+  return finish("dog");
+}
+
+async function endGuest(){
+  let k;clear();document.body.className="warm";scene("doctor");music("cello");
+  await say("诊室不像诊室。深色的书架，暖色的灯，一把舒服得过分的椅子。","H 医生穿着格纹三件套，领带打得很饱满，口袋巾折出三个角。他替你挂好外套，坐下，把手边一本旧书合上。是《神曲》。","他没有看表。");
+  k=await ask([["“我做了一个梦。”","a"],["“他们都觉得我疯了。”","b"]]);
+  await say(...({a:["“梦见一片黑暗的森林？”","你没有说过森林。","“但丁也是从那里开始的。人生走到一半，他在林子里迷了路。”他微微侧过头，“您走到哪里了？”"],
+    b:["“疯，是一个很省力的词。说出它的人，就不必再听下去了。”","“我不赶时间。请把他们没有听完的部分，讲给我听。”"]})[k]);
+  k=await ask([["“我看见一间挂满肉的仓库，没有出口。”","a"],["“血泊里有一张脸，是我的。”","b"],["“我看见一只狗。”","c"]]);
+  await say(...({a:["“地狱的门上写着：走进来的人，要放下一切希望。”","“人们总是记得那句话，却忘了那扇门从来没有上锁。”他说，“没有出口，也许是因为您并不想出去。”"],
+    b:["“多数人宁可去看别人受刑，也不愿意在血里认出自己。”","“您认出来了。”他的声音里有一种真诚的喜悦，“恭喜您。”"],
+    c:["“地狱第三层也有一只，三个头，看守那些贪食的人。”","“您的那只只有一个头。”他停了一会儿，“可是它看守您，看守了这么多年。”"]})[k]);
+  k=await ask([["“我怕我自己。”","a"],["“我是不是病了？”","b"],["“我想变成一棵树。”","c"],["“您不劝我吃饭吗？”","d"]]);
+  await say(...({a:["“您害怕的，是一位还没有正式介绍过的客人。”","“换作是我，会先为她摆好餐具。”"],
+    b:["“蛹里的东西，看上去也很像生病。它先要把自己完全溶解掉。”","“这个时候，最残忍的事，就是有人好心替它剪开。”"],
+    c:["“第七层有一片树林。对自己施暴的人，在那里长成了树。折断一根枝条，它会流血，也会开口说话。”","“我帮过一位先生，完成了前半部分。”他微笑，“花开得很好。只是他没有再说话。”"],
+    d:["“强迫别人进食，既侮辱了客人，也侮辱了食物。”","“我只邀请。来不来，是客人的自由。”"]})[k]);
+  await say("“您先生给我打过三次电话，问您什么时候能恢复正常。”他抚平袖口上一道看不见的褶皱，“他没有问您睡得好不好。”","“这很失礼。”","他递来一块熨过的手帕。你这才发现，自己在哭。","“周六晚上，请务必赏光。至于您先生，”他想了想，“我会亲自料理。”");
+  clear();scene("supper");
+  await say("长桌，烛光。你的盘子里是一棵开着花的树。","“根茎，野菌，可以吃的花。我叫它‘第七层的树林’。”","旁边留了一把空椅子。","H 医生切下第一刀。你闻到一股熟悉的味道。","你和它一起睡了五年。","“您先生今晚坐不过来了。”他的刀尖没有碰出一点声音，“不过，他也算到场了。”","“但丁年轻时做过一个梦。爱神捧着他燃烧的心，喂给他爱的那个女人。她吃了，吃得很害怕。”","他向你举杯。“请放心，您的那份是素的。我从不对客人失礼。”");
+  clear();scene("descent");addP("你不用往下看。");await pause(5000);
+  addP("地板下面，楼梯转了九圈。");music("cellar");await pause(6000);
+  addP("他每次都会数。");await pause(7600);
+  clear();
+  await say("灯很白。地面刚刚冲洗过，水还在往地漏里流。","刀按长短挂成一排。透明的雨衣也洗过了，正在滴水。","衣架上有一套西装，领带打得很端正。地上是一双男式皮鞋，还很新，应该有点夹脚。","不锈钢台上铺着白布。布是平的。","一部手机在地上震动。屏幕上写着：社长。","这一次，没有人连声道歉。");
+  clear();scene("supper");music("table");
+  await say("地板底下，还有什么东西在震。很轻，一下，又一下。","你听见了。他也听见了。","“合您的胃口吗？”");
+  clear();$("nav").hidden=true;await pause(2600);
+  addP("你应该站起来。");await pause(2200);addP("你应该尖叫。");await pause(3200);
+  addP("你低下头，把那棵树吃完了。");await pause(2600);
+  await ask([["“谢谢款待。”","x"]]);
+  await say("他第一次放下刀叉，向你微微低头。","“不客气。”");
+  clear();music("");scene("black");await pause(1800);
+  addP("那天晚上，你没有做梦。");await pause(4200);
+  return finish("guest");
+}
+
+/* 直接看结局：补上每个结局之前的那一小段 */
+const JUMP={pill:endPill,cured:endCured,guest:endGuest,
+ dog(){scene("phone");return endDog()},
+ part(){music("hum");return endPart()},
+ async bird(){music("hum");scene("hospital",{dark:1});await say("家宴以后，你在医院。左手腕缠着绷带。","病房熄了灯。他蜷在陪护床上，已经睡着了。");await ask([["睡觉。","x"]]);await flash();return endBird()},
+ async plain(){music("hum");scene("family");await say("姐姐的新家。桌上摆满了菜。","妈妈夹起一块糖醋肉，送到你嘴边。“来，张嘴。”");await ask([["张开嘴，吃掉。","x"]]);return endPlain()},
+ async two(){music("hum");scene("family",{father:1});await say("姐姐的新家。你说了不吃肉，父亲打了你一巴掌。","“抓住她的胳膊！”父亲喊，“小郑，你也动手！”");clear();scene("family",{father:1,husband:1});addP("他站了起来。");await pause(6500);return endTwo()}};
+
+/* ───────── 绑定 ───────── */
+$("start").onclick=()=>{$("fridge").classList.add("open");begin()};
+$("door").onclick=()=>{audio();$("fridge").classList.toggle("open");noise(0,.12,300,.6)};
+$("home").onclick=toTitle;
+$("spoil").onclick=()=>showList(true);
+$("title").addEventListener("click",e=>{const b=e.target.closest("[data-end]");if(b)begin(b.dataset.end);else if(e.target.closest(".back"))showList(false)});
+const paintMute=()=>{$("mute").textContent=muted?"打开声音":"静音";$("mute").setAttribute("aria-pressed",muted)};
+$("mute").onclick=()=>{muted=!muted;store.set("mute",muted);if(master)master.gain.value=muted?0:.5;paintMute()};
+$("next").onclick=e=>{e.stopPropagation();advance()};
+$("ff").onclick=e=>{e.stopPropagation();ff=true;advance()};
+$("game").addEventListener("click",e=>{const h=e.target.closest("[data-hot]");if(h)return touch(h.dataset.hot);if(!e.target.closest("button"))advance()});
+document.addEventListener("keydown",e=>{if($("game").hidden||!$("end").hidden)return;const h=e.target.closest&&e.target.closest("g[data-hot]");
+  if(e.key==="Enter"||e.key===" "){if(h){e.preventDefault();touch(h.dataset.hot)}else if(!e.target.closest("button")){e.preventDefault();advance()}}});
+paintMute();drawFridge();
+</script>
+</body>
+</html>
